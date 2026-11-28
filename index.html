@@ -268,10 +268,12 @@ body.sin-sesion #barra{display:none}
     <header class="hd"><div class="t"><small>Registro automático</small><h1>Conectar</h1></div></header>
 
     <article class="card" id="cardAnd" hidden>
-      <div class="tit"><div class="e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div><div><b>Android</b><div class="estado"><i></i><span>Usa los correos del banco</span></div></div></div>
-      <div class="paso"><span class="k">1</span><div><p>En Android las compras llegan desde los <b>correos de tu banco</b>. Configúralo abajo una sola vez, desde un computador.</p></div></div>
-      <div class="paso"><span class="k">2</span><div><p>Revisa que tu banco te envíe un correo por cada compra (en la app del banco: <b>Notificaciones</b> → activar <b>compras por correo</b>).</p></div></div>
-      <div class="paso"><span class="k">3</span><div><p>Lo que no llegue, agrégalo con el botón <b>+</b>.</p></div></div>
+      <div class="tit"><div class="e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div><div><b>Pagos con el celular (Android)</b><div class="estado" id="estAviso"><i></i><span>Sin conectar</span></div></div></div>
+      <div class="paso"><span class="k">1</span><div><p>Instala <b>MacroDroid</b> (gratis) y ábrelo.</p><button class="btn sec" style="margin-top:8px;height:40px;font-size:14px" onclick="location.href='https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid'">Abrir Play Store</button></div></div>
+      <div class="paso"><span class="k">2</span><div><p>Toca <b>Agregar macro</b> → en <b>Disparadores</b> toca <b>+</b> → <b>Notificación</b> → <b>Notificación recibida</b> → elige la app de tu <b>banco</b> (o Google Wallet). Acepta el permiso de notificaciones.</p></div></div>
+      <div class="paso"><span class="k">3</span><div><p>En <b>Acciones</b> toca <b>+</b> → busca <b>Solicitud HTTP</b>. Método <b>POST</b> y en URL pega:</p><div class="copiar"><span id="cpUrlAv"></span><button data-copiar="cpUrlAv">Copiar</button></div></div></div>
+      <div class="paso"><span class="k">4</span><div><p>En <b>Cuerpo</b> (tipo <b>application/json</b>) pega:</p><div class="copiar"><span id="cpBody"></span><button data-copiar="cpBody">Copiar</button></div></div></div>
+      <div class="paso"><span class="k">5</span><div><p>Guarda con <b>✓</b> y ponle de nombre <b>Gastos</b>. Listo: cada pago se registra solo.</p></div></div>
     </article>
     <article class="card" id="cardAP">
       <div class="tit"><div class="e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></svg></div><div><b>Apple Pay</b><div class="estado" id="estAtajo"><i></i><span>Sin conectar</span></div></div></div>
@@ -586,7 +588,9 @@ function hace(f) {
 function pintarConectar() {
   $('#cpUrl').textContent = (CFG.url || 'https://TU-PROYECTO.supabase.co') + '/rest/v1/rpc/registrar?apikey=' + (CFG.apikey || '…');
   $('#cpTok').textContent = perfil.token || '';
-  [['#estAtajo', perfil.ultimo_atajo], ['#estCorreo', perfil.ultimo_correo]].forEach(function (x) {
+  $('#cpUrlAv').textContent = (CFG.url || 'https://TU-PROYECTO.supabase.co') + '/rest/v1/rpc/registrar_aviso?apikey=' + (CFG.apikey || '…');
+  $('#cpBody').textContent = '{"token":"' + (perfil.token || '') + '","texto":"[notification]"}';
+  [['#estAtajo', perfil.ultimo_atajo], ['#estAviso', perfil.ultimo_atajo], ['#estCorreo', perfil.ultimo_correo]].forEach(function (x) {
     var h = hace(x[1]), e = $(x[0]); e.classList.toggle('ok', !!h); e.lastChild.textContent = h ? 'Conectado · última ' + h : 'Sin conectar';
   });
 }
@@ -712,7 +716,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611282115';
+var VERSION = '202611282128';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
