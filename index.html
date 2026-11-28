@@ -680,25 +680,38 @@ $('#btnToken').onclick = function () {
 };
 $('#btnSalir').onclick = function () { DB.salir(); };
 /* Importar: una compra por línea  ref|fecha ISO|monto|comercio|tarjeta */
-$('#btnImp').onclick = function () {
-  var xs = $('#inImp').value.split(/\n+/).map(function (l) {
+function leerLista(txt) {
+  return txt.split(/\n+/).map(function (l) {
     var c = l.trim().split('|'); if (c.length < 4 || !+c[2]) return null;
     return { ref: c[0], fecha: new Date(c[1]).toISOString(), monto: +c[2], comercio: c[3], tarjeta: c[4] ? '•••• ' + c[4] : '', origen: 'correo' };
   }).filter(Boolean);
+}
+function importarLista(xs) {
   if (!xs.length) return toast('No encontré compras en el texto');
-  DB.importar(xs).then(function () { return DB.cargar(); }).then(function () { $('#inImp').value = ''; pintar(); toast(xs.length + ' compras importadas'); })
+  return DB.importar(xs).then(function () { return DB.cargar(); }).then(function () { $('#inImp').value = ''; pintar(); toast(xs.length + ' compras cargadas'); })
     .catch(function () { toast('No se pudo importar'); });
-};
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && usuario) DB.cargar().then(pintar); });
+}
+$('#btnImp').onclick = function () { importarLista(leerLista($('#inImp').value)); };
 
 /* ---------- Arranque ---------- */
 ponerOjo(ls('gastos_ojo') === '1');
+/* Link con compras: #imp=<base64url>. El fragmento (#) nunca sale del celular. */
+var impLink = '';
+if (/^#imp=/.test(location.hash)) {
+  try { impLink = decodeURIComponent(escape(atob(location.hash.slice(5).replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
+/* Siempre la última versión: si hay una nueva publicada, recarga */
+var VERSION = '202611281851';
+if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+  var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
+}).catch(function () {});
 DB.iniciar().then(function (ok) {
   if (!ok) return mostrarLogin();
   document.body.classList.remove('sin-sesion'); $('#app').hidden = false;
   if (DEMO) $('#tagDemo').hidden = false;
-  return DB.cargar().then(function () { pintar(); irTab(tabIni); scriptCorreo().then(function (t) { scriptTxt = t; }); });
+  return DB.cargar().then(function () { pintar(); irTab(tabIni); if (impLink) { irTab(1); importarLista(leerLista(impLink)); } scriptCorreo().then(function (t) { scriptTxt = t; }); });
 }).catch(function (e) { console.error(e); toast('Sin conexión'); });
 })();
 </script>
