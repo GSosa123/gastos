@@ -265,21 +265,21 @@ body.sin-sesion #barra{display:none}
 
     <article class="card">
       <div class="tit"><div class="e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></svg></div><div><b>Apple Pay</b><div class="estado" id="estAtajo"><i></i><span>Sin conectar</span></div></div></div>
-      <div class="paso"><span class="k">1</span><div><p>Abre <b>Atajos</b> → pestaña <b>Automatización</b> → <b>+</b> (arriba a la derecha).</p><button class="btn sec" style="margin-top:8px;height:40px;font-size:14px" onclick="location.href='shortcuts://'">Abrir Atajos</button></div></div>
-      <div class="paso"><span class="k">2</span><div><p>Elige <b>Transacción</b>. Marca todas tus tarjetas, deja el resto como está y activa <b>Ejecutar inmediatamente</b>. Pulsa <b>Siguiente</b>.</p></div></div>
-      <div class="paso"><span class="k">3</span><div><p>Toca <b>Nueva automatización en blanco</b> → <b>Añadir acción</b> → busca <b>Obtener contenido de URL</b>.</p></div></div>
-      <div class="paso"><span class="k">4</span><div><p>Toca el campo <b>URL</b> y pega esto:</p><div class="copiar"><span id="cpUrl"></span><button data-copiar="cpUrl">Copiar</button></div></div></div>
-      <div class="paso"><span class="k">5</span><div><p>Toca la flecha <b>›</b> de la acción. <b>Método</b>: POST. <b>Cuerpo de la solicitud</b>: JSON.</p></div></div>
-      <div class="paso"><span class="k">6</span><div><p>Pulsa <b>Añadir campo nuevo → Texto</b> cuatro veces y completa:</p>
+      <div class="paso"><span class="k">1</span><div><p>Abre <b>Atajos</b> → flecha <b>‹</b> hasta ver <b>Biblioteca</b> → <b>Automatización</b> → <b>+</b>.</p><button class="btn sec" style="margin-top:8px;height:40px;font-size:14px" onclick="location.href='shortcuts://'">Abrir Atajos</button></div></div>
+      <div class="paso"><span class="k">2</span><div><p>Toca <b>Editar</b>. En el buscador toca el filtro <b>Automatización</b>, escribe <b>Wallet</b> y elige <b>Wallet</b> (“Al realizar un pago sin contacto”). Deja <b>Cualquier tarjeta</b>.</p></div></div>
+      <div class="paso"><span class="k">3</span><div><p>En <b>Buscar</b> (abajo) escribe <b>Obtener contenido de URL</b> y tócalo.</p></div></div>
+      <div class="paso"><span class="k">4</span><div><p>Toca <b>URL</b> y pega:</p><div class="copiar"><span id="cpUrl"></span><button data-copiar="cpUrl">Copiar</button></div></div></div>
+      <div class="paso"><span class="k">5</span><div><p>Toca la flecha <b>›</b> al final de la URL. <b>Método</b>: POST. <b>Solicitar cuerpo</b>: JSON.</p></div></div>
+      <div class="paso"><span class="k">6</span><div><p>Toca <b>Agregar nuevo campo → Texto</b> cuatro veces y completa <b>Clave</b> y <b>Texto</b>:</p>
         <div class="campos">
-          <code>token</code><span>pega tu clave ↓</span>
-          <code>monto</code><span>variable <b>Importe</b></span>
-          <code>comercio</code><span>variable <b>Comercio</b></span>
-          <code>tarjeta</code><span>variable <b>Tarjeta o pase</b></span>
+          <code>token</code><span>tu clave ↓</span>
+          <code>monto</code><span>Seleccionar variable → <b>Transacción</b> → <b>Cantidad</b></span>
+          <code>comercio</code><span>Seleccionar variable → <b>Transacción</b> → <b>Comercio</b></span>
+          <code>tarjeta</code><span>Seleccionar variable → <b>Transacción</b> → <b>Tarjeta o pase</b></span>
         </div>
         <div class="copiar"><span id="cpTok"></span><button data-copiar="cpTok">Copiar</button></div>
-        <p class="s">Las variables aparecen al tocar el campo, sobre el teclado (toca <b>Entrada del atajo</b> y elige la propiedad).</p></div></div>
-      <div class="paso"><span class="k">7</span><div><p>Pulsa <b>OK</b>. Listo: tu próxima compra con Apple Pay aparecerá aquí al instante.</p></div></div>
+        <p class="s">Tras elegir Transacción, tócala otra vez para escoger Cantidad, Comercio o Tarjeta o pase.</p></div></div>
+      <div class="paso"><span class="k">7</span><div><p>Toca <b>‹</b> para guardar. En tu primera compra, si pide permiso para conectarse, elige <b>Permitir siempre</b>.</p></div></div>
       <button class="nota-i" data-pop="pop2"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Tu clave es personal</button>
       <p class="pop" id="pop2">Con ella el Atajo guarda compras solo en tu cuenta. No la compartas. Si crees que alguien la tiene, genera una nueva en Ajustes y actualiza el Atajo.</p>
     </article>
