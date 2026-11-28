@@ -13,12 +13,14 @@ var ETIQUETA = 'Gastos ✓';
 function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('revisar').timeBased().everyMinutes(5).create();
-  revisar();
+  var hoy = new Date();
+  revisar('after:' + hoy.getFullYear() + '/' + (hoy.getMonth() + 1) + '/1'); // primera vez: todo el mes
 }
 
-function revisar() {
+function revisar(desde) {
+  if (typeof desde !== 'string') desde = 'newer_than:3d';
   var lbl = GmailApp.getUserLabelByName(ETIQUETA) || GmailApp.createLabel(ETIQUETA);
-  var hilos = GmailApp.search(BUSQUEDA + ' -label:"' + ETIQUETA + '" newer_than:3d', 0, 40);
+  var hilos = GmailApp.search(BUSQUEDA + ' -label:"' + ETIQUETA + '" ' + desde, 0, 100);
   hilos.forEach(function (h) {
     h.getMessages().forEach(function (m) {
       var d = leer(m);
