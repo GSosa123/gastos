@@ -198,15 +198,11 @@ body.sin-sesion #barra{display:none}
     <p>Tu mes, bajo control.</p>
     <div class="g" id="lg1">
       <input class="campo" id="lgMail" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com">
-      <button class="btn" id="lgEnviar">Continuar</button>
-    </div>
-    <div class="g" id="lg2" hidden>
-      <input class="campo grande num" id="lgCod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······">
-      <button class="btn" id="lgEntrar">Entrar</button>
-      <button class="btn sec" id="lgVolver">Usar otro correo</button>
+      <input class="campo" id="lgPass" type="password" autocomplete="current-password" placeholder="Contraseña (mín. 6)">
+      <button class="btn" id="lgEnviar">Entrar</button>
     </div>
     <p class="err" id="lgErr"></p>
-    <span class="nota-i" id="lgNota"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Sin contraseñas · tus datos solo los ves tú</span>
+    <span class="nota-i" id="lgNota"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Si es tu primera vez, se crea tu cuenta · tus datos solo los ves tú</span>
   </div>
 </section>
 
@@ -447,30 +443,25 @@ function realDB() {
 /* ---------- Login ---------- */
 function mostrarLogin() {
   document.body.classList.add('sin-sesion'); $('#login').classList.add('on'); $('#app').hidden = true;
-  var mail = '';
+  var err = function (t) { $('#lgErr').textContent = t; $('#lgEnviar').disabled = false; };
   $('#lgEnviar').onclick = function () {
-    mail = $('#lgMail').value.trim().toLowerCase(); $('#lgErr').textContent = '';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { $('#lgErr').textContent = 'Revisa el correo'; return; }
+    var mail = $('#lgMail').value.trim().toLowerCase(), pass = $('#lgPass').value; err('');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return err('Revisa el correo');
+    if (pass.length < 6) return err('La contraseña debe tener al menos 6 caracteres');
     this.disabled = true;
-    sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
-      $('#lgEnviar').disabled = false;
-      if (r.error) { $('#lgErr').textContent = r.error.message.indexOf('rate') >= 0 ? 'Espera un minuto e intenta de nuevo' : 'No se pudo enviar'; return; }
-      $('#lg1').hidden = true; $('#lg2').hidden = false; $('#lgCod').focus();
-      $('#lgNota').lastChild.textContent = 'Te enviamos un código a ' + mail;
-    });
+    sb.auth.signInWithPassword({ email: mail, password: pass }).then(function (r) {
+      if (!r.error) return location.reload();
+      if (/confirm/i.test(r.error.message)) return err('Confirma tu cuenta con el correo que te enviamos');
+      // ¿Cuenta nueva?
+      return sb.auth.signUp({ email: mail, password: pass, options: { emailRedirectTo: location.origin + location.pathname } }).then(function (u) {
+        if (u.error) return err(/rate|limit/i.test(u.error.message) ? 'Espera un minuto e intenta de nuevo' : 'No se pudo entrar');
+        if (u.data.session) return location.reload();
+        if (u.data.user && u.data.user.identities && u.data.user.identities.length === 0) return err('Contraseña incorrecta');
+        err(''); $('#lgNota').lastChild.textContent = 'Te enviamos un correo para confirmar tu cuenta';
+      });
+    }).catch(function () { err('Sin conexión'); });
   };
-  $('#lgEntrar').onclick = function () {
-    var c = $('#lgCod').value.replace(/\D/g, ''); if (c.length < 6) return;
-    this.disabled = true;
-    sb.auth.verifyOtp({ email: mail, token: c, type: 'email' }).then(function (r) {
-      $('#lgEntrar').disabled = false;
-      if (r.error) { $('#lgErr').textContent = 'Código incorrecto o vencido'; return; }
-      location.reload();
-    });
-  };
-  $('#lgVolver').onclick = function () { $('#lg1').hidden = false; $('#lg2').hidden = true; };
-  $('#lgMail').onkeydown = function (e) { if (e.key === 'Enter') $('#lgEnviar').click(); };
-  $('#lgCod').oninput = function () { if (this.value.replace(/\D/g, '').length >= 6) $('#lgEntrar').click(); };
+  $('#lgPass').onkeydown = function (e) { if (e.key === 'Enter') $('#lgEnviar').click(); };
 }
 
 /* ---------- Cálculos ---------- */
