@@ -160,6 +160,10 @@ details[open] .mas svg{transform:rotate(180deg)}
 .hoja .asa{width:38px;height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin:0 auto 14px}
 .hoja h3{font-size:19px;font-weight:700;margin-bottom:14px;text-align:center}
 .hoja .g{display:grid;gap:10px}
+.hoja .g>*{min-width:0;max-width:100%}
+#eFecha{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;display:block;text-align:center}
+.hoja .cerrar{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--txt,#fff);font-size:18px;line-height:34px;cursor:pointer}
+.hoja .asa{touch-action:none;padding:8px 0;background-clip:content-box;margin-top:-8px}
 
 /* Login */
 #login{display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px}
@@ -313,6 +317,11 @@ body.sin-sesion #barra{display:none}
       <span class="nota-i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Al cambiar la categoría de un movimiento, se recuerda para ese comercio.</span>
     </article>
     <article class="card">
+      <div class="lbl" style="margin-bottom:8px">Importar compras</div>
+      <textarea class="campo" id="inImp" rows="3" placeholder="Pega aquí la lista" style="width:100%;resize:vertical;font-size:14px;padding:12px;height:auto"></textarea>
+      <button class="btn" id="btnImp" style="margin-top:10px">Importar</button>
+    </article>
+    <article class="card">
       <div class="g" style="display:grid;gap:10px">
         <button class="btn sec" id="btnToken">Generar nueva clave personal</button>
         <button class="btn sec" id="btnSalir">Cerrar sesión</button>
@@ -329,7 +338,7 @@ body.sin-sesion #barra{display:none}
 </nav>
 
 <div class="velo" id="velo"></div>
-<div class="hoja" id="hoja"><div class="asa"></div><div id="hojaC"></div></div>
+<div class="hoja" id="hoja"><div class="asa"></div><button class="cerrar" id="hojaX" aria-label="Cerrar">✕</button><div id="hojaC"></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -397,6 +406,7 @@ function demoDB() {
     iniciar: function () { usuario = { email: 'demo@ejemplo.cl' }; perfil = { presupuesto: 700000, token: '00000000-demo-demo-demo-000000000000', ultimo_atajo: new Date().toISOString(), ultimo_correo: null }; return Promise.resolve(true); },
     cargar: function () { movs = lista.slice(); return Promise.resolve(); },
     agregar: function (m) { m.id = ++n; lista.push(m); return Promise.resolve(); },
+    importar: function (xs) { xs.forEach(function (m) { if (!lista.some(function (o) { return o.ref === m.ref; })) { m.id = ++n; lista.push(m); } }); return Promise.resolve(); },
     editar: function (id, c) { lista.forEach(function (m) { if (m.id === id) Object.assign(m, c); }); return Promise.resolve(); },
     borrar: function (id) { lista = lista.filter(function (m) { return m.id !== id; }); return Promise.resolve(); },
     presupuesto: function (v) { perfil.presupuesto = v; return Promise.resolve(); },
@@ -431,6 +441,7 @@ function realDB() {
       });
     },
     agregar: function (m) { delete m.id; return sb.from('movimientos').insert(m).then(ok); },
+    importar: function (xs) { return sb.from('movimientos').upsert(xs, { onConflict: 'user_id,ref', ignoreDuplicates: true }).then(ok); },
     editar: function (id, c) { return sb.from('movimientos').update(c).eq('id', id).then(ok); },
     borrar: function (id) { return sb.from('movimientos').delete().eq('id', id).then(ok); },
     presupuesto: function (v) { return sb.from('perfiles').update({ presupuesto: v }).eq('user_id', usuario.id).then(ok); },
@@ -578,6 +589,14 @@ function pintarConectar() {
 function abrirHoja(html) { $('#hojaC').innerHTML = html; $('#velo').classList.add('on'); $('#hoja').classList.add('on'); }
 function cerrarHoja() { $('#velo').classList.remove('on'); $('#hoja').classList.remove('on'); }
 $('#velo').onclick = cerrarHoja;
+$('#hojaX').onclick = cerrarHoja;
+/* Deslizar hacia abajo para cerrar (desde arriba de la hoja) */
+(function () {
+  var h = $('#hoja'), y0 = null, dy = 0;
+  h.addEventListener('touchstart', function (e) { if (h.scrollTop > 0 || e.target.closest('input,textarea,select')) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  h.addEventListener('touchmove', function (e) { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 0) { h.style.transition = 'none'; h.style.transform = 'translateY(' + dy + 'px)'; } }, { passive: true });
+  h.addEventListener('touchend', function () { if (y0 === null) return; h.style.transition = ''; h.style.transform = ''; if (dy > 90) cerrarHoja(); y0 = null; });
+})();
 function chipsCat(sel) { return '<div class="chips" id="hCats">' + CAT_N.map(function (c) { return '<button class="chip' + (c === sel ? ' on' : '') + '" data-cat="' + esc(c) + '">' + emo(c) + ' ' + esc(c) + '</button>'; }).join('') + '</div>'; }
 function hojaMov(m) {
   var nuevo = !m; m = m || { monto: '', comercio: '', tarjeta: '', fecha: new Date().toISOString(), origen: 'manual' };
@@ -660,6 +679,16 @@ $('#btnToken').onclick = function () {
   var b = this; DB.token().then(function (t) { perfil.token = t; scriptTxt = ''; b.dataset.c = ''; b.textContent = 'Generar nueva clave personal'; pintar(); toast('Nueva clave lista'); scriptCorreo().then(function (x) { scriptTxt = x; }); });
 };
 $('#btnSalir').onclick = function () { DB.salir(); };
+/* Importar: una compra por línea  ref|fecha ISO|monto|comercio|tarjeta */
+$('#btnImp').onclick = function () {
+  var xs = $('#inImp').value.split(/\n+/).map(function (l) {
+    var c = l.trim().split('|'); if (c.length < 4 || !+c[2]) return null;
+    return { ref: c[0], fecha: new Date(c[1]).toISOString(), monto: +c[2], comercio: c[3], tarjeta: c[4] ? '•••• ' + c[4] : '', origen: 'correo' };
+  }).filter(Boolean);
+  if (!xs.length) return toast('No encontré compras en el texto');
+  DB.importar(xs).then(function () { return DB.cargar(); }).then(function () { $('#inImp').value = ''; pintar(); toast(xs.length + ' compras importadas'); })
+    .catch(function () { toast('No se pudo importar'); });
+};
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && usuario) DB.cargar().then(pintar); });
 
 /* ---------- Arranque ---------- */
