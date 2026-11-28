@@ -23,6 +23,7 @@
   --r:22px;color-scheme:dark
 }
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html{overflow-x:hidden}
 html,body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;overflow-x:hidden;background:radial-gradient(900px 520px at 85% -10%,rgba(77,143,229,.14),transparent 60%),var(--bg)}
@@ -496,7 +497,7 @@ function pintar() {
   $('#hGasto').textContent = $f(total); $('#hPres').textContent = $f(P);
   var pct = P ? total / P : 0, pp = P ? Math.min(1, proy / P) : 0;
   $('#hBar').style.width = Math.min(100, pct * 100) + '%';
-  $('#hBarP').style.width = (pp * 100) + '%';
+  $('#hBarP').style.width = (pp * 100) + '%'; $('#hBarP').style.display = pp > 0 ? '' : 'none';
   $('#hHoy').style.left = 'calc(' + (d / dm * 100) + '% - 1px)';
   $('#hPct').textContent = Math.round(pct * 100) + '% usado';
   $('#hDias').textContent = (dm - hoy.getDate()) === 0 ? 'Último día' : 'Quedan ' + (dm - hoy.getDate()) + ' días';
