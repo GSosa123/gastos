@@ -68,6 +68,11 @@ input,select{font:inherit;color:var(--tx)}
 .kpi{padding:10px 10px 9px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
 .kpi b{display:block;font-size:16px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi .lbl{font-size:11px}
+.kpi .lbl::after{content:"›";float:right;opacity:.45;font-size:13px;line-height:11px}
+.tk{cursor:pointer;transition:transform .15s,background .2s}.tk:active{transform:scale(.97)}
+.de.tk::after{content:" ✎";font-size:12px;opacity:.5}
+.dl{display:grid;gap:0;margin:2px 0 6px}.dl>div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}.dl>div:first-child{border-top:0}.dl span{color:var(--mut)}.dl b{font-weight:600;text-align:right}.dl b span{color:inherit}.dl b .up{color:var(--up)}.dl b .dn{color:var(--dn)}
+.hbig{text-align:center;font-size:38px;font-weight:800;margin:-4px 0 4px}.hsub{text-align:center;font-size:13px;color:var(--mut2);margin-bottom:12px}
 .up{color:var(--up)}.dn{color:var(--dn)}.am{color:var(--warn)}
 .aviso{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:11px 12px;border-radius:14px;background:var(--warn-bg);border:1px solid rgba(233,185,73,.22);font-size:13.5px;line-height:1.4}
 .aviso.rojo{background:var(--dn-bg);border-color:rgba(236,106,100,.25)}
@@ -199,9 +204,11 @@ body.sin-sesion #barra{display:none}
 .estado-chip.am{color:var(--warn);background:var(--warn-bg);border-color:rgba(233,185,73,.25)}
 .estado-chip.rj{color:var(--dn);background:var(--dn-bg);border-color:rgba(236,106,100,.28)}
 @keyframes latido{50%{opacity:.35}}
-.g3d{position:relative;margin:8px -18px 0;height:210px;touch-action:pan-y}
+.g3h{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px;font-size:12px;color:var(--mut2)}.g3h b{color:var(--tx);font-weight:600}
+.g3d{position:relative;margin:6px -4px 0;height:200px;touch-action:pan-y;cursor:crosshair}
 .g3d canvas{width:100%;height:100%;display:block}
 .ley3d{margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mut2)}
+.ley3d .tip{margin-left:auto;opacity:.7}
 .ley3d b{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .esfera{position:relative;height:300px;margin:0 -18px;touch-action:none;cursor:grab}
 .esfera canvas{width:100%;height:100%;display:block}
@@ -256,19 +263,19 @@ body.sin-sesion #barra{display:none}
     <article class="card hero" id="hero">
       <div class="estado-chip ok" id="hEstado"><i></i><span>Vas bien</span></div>
       <div class="lbl">Gastado</div>
-      <div class="gasto num monto" id="hGasto">$0</div>
-      <div class="de">de <b class="monto num" id="hPres">$0</b></div>
+      <div class="gasto num monto tk" data-kpi="gasto" id="hGasto">$0</div>
+      <div class="de tk" data-kpi="pres">de <b class="monto num" id="hPres">$0</b></div>
       <div class="barra"><div class="p" id="hBarP"></div><div class="f" id="hBar"></div><div class="hoy" id="hHoy"></div></div>
       <div class="leyenda"><span id="hPct">0%</span><span id="hDias"></span></div>
       <div class="kpis">
-        <div class="kpi"><div class="lbl">Disponible</div><b class="monto num" id="kDisp">$0</b></div>
-        <div class="kpi"><div class="lbl">Proyección</div><b class="monto num" id="kProy">$0</b></div>
-        <div class="kpi"><div class="lbl">Por día</div><b class="monto num" id="kDia">$0</b></div>
+        <div class="kpi tk" data-kpi="disp"><div class="lbl">Disponible</div><b class="monto num" id="kDisp">$0</b></div>
+        <div class="kpi tk" data-kpi="proy"><div class="lbl">Proyección</div><b class="monto num" id="kProy">$0</b></div>
+        <div class="kpi tk" data-kpi="dia"><div class="lbl">Por día</div><b class="monto num" id="kDia">$0</b></div>
       </div>
-      <div class="g3d" id="g3d"><canvas></canvas></div><div class="ley3d"><span><b style="background:var(--acc)"></b>Gasto diario</span><span><b style="background:var(--dn)"></b>Día sobre tu límite</span><span><b style="background:#fff"></b>Ideal</span><span><b style="background:var(--warn)"></b>Tu acumulado</span></div>
+      <div class="g3h"><span>Evolución del mes</span><span id="g3Ref"></span></div><div class="g3d" id="g3d"><canvas></canvas></div><div class="ley3d"><span><b style="background:var(--acc)"></b>Acumulado</span><span><b style="background:rgba(255,255,255,.5)"></b>Proyección</span><span><b style="background:rgba(77,143,229,.35)"></b>Gasto del día</span><span><b style="background:var(--dn)"></b>Día alto</span></div>
       <div id="hAviso"></div>
       <button class="nota-i" data-pop="pop1"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Cómo se calcula</button>
-      <p class="pop" id="pop1">La proyección extiende tu ritmo diario actual hasta fin de mes. La línea blanca marca dónde deberías ir hoy para cerrar justo en el presupuesto; la zona rayada es lo proyectado. "Por día" es lo que puedes gastar cada día restante.</p>
+      <p class="pop" id="pop1">Toca cualquier monto para ver el detalle o cambiar tu presupuesto. En el gráfico, la línea azul es lo que llevas gastado y la punteada es cómo cerrarías el mes a este ritmo. "Por día" es lo que puedes gastar cada día que queda.</p>
     </article>
 
     <article class="card">
@@ -602,69 +609,97 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
   var diario = []; for (var i = 0; i < dm; i++) diario.push(0);
   lista.forEach(function (m) { var k = new Date(m.fecha).getDate() - 1; if (k >= 0 && k < dm) diario[k] += m.monto; });
   G3D.datos = { diario: diario, P: P, dm: dm, dia: dia, proy: proy };
+  $('#g3Ref').innerHTML = P ? 'Ideal a hoy <b class="monto num">' + corto(P * dia / dm) + '</b>' : '';
   ESF.set(Object.keys(porC).map(function (c) { return { c: c, v: porC[c] }; }));
   var porCom = {}; lista.forEach(function (m) { var k = (m.comercio || 'Compra').replace(/^(MERPAGO|TUU|SUMUP|MP)\*/i, '').trim(); k = k.charAt(0).toUpperCase() + k.slice(1).toLowerCase(); if (!porCom[k]) porCom[k] = { v: 0, c: catDe(m) }; porCom[k].v += m.monto; });
   ESF.sats(Object.keys(porCom).sort(function (a, b) { return porCom[b].v - porCom[a].v; }).slice(0, 7).map(function (k) { return { n: k.length > 12 ? k.slice(0, 11) + '…' : k, c: porCom[k].c }; }));
 }
 
-/* ---- Gráfico 3D de barras con perspectiva ---- */
+/* ---- Gráfico de evolución del mes (onda luminosa) ---- */
 var G3D = (function () {
-  var box, cv, cx, W, H, dpr, yaw = -0.5, yawObj = -0.5, pitch = 0.42, drag = null, t0 = performance.now(), anim = 0, o = { datos: null };
+  var box, cv, cx, W, H, dpr, t0 = performance.now(), anim = 0, sel = null, o = { datos: null };
+  function rs() { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
   function init() {
     box = $('#g3d'); if (!box) return; cv = box.querySelector('canvas'); cx = cv.getContext('2d');
-    function rs() { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
     rs(); window.addEventListener('resize', rs);
-    box.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yawObj, h: null }; });
-    window.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (drag.h === null && Math.abs(dx) + Math.abs(dy) > 6) drag.h = Math.abs(dx) > Math.abs(dy); if (drag.h) yawObj = Math.max(-1.2, Math.min(1.2, drag.yaw + dx / 160)); });
-    window.addEventListener('pointerup', function () { drag = null; });
+    function pick(e) { var r = box.getBoundingClientRect(), D = o.datos; if (!D) return; var x = (e.clientX - r.left - L) / (W - L - R); sel = Math.max(1, Math.min(D.dia, Math.round(x * D.dm))); }
+    box.addEventListener('pointerdown', function (e) { pick(e); });
+    box.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType !== 'mouse') pick(e); });
+    box.addEventListener('pointerleave', function () { sel = null; });
+    window.addEventListener('pointerup', function () { setTimeout(function () { sel = null; }, 1600); });
     requestAnimationFrame(loop);
   }
-  function proj(x, y, z) { // x 0..1, y 0..1 (alto), z 0..1 (fondo)
-    var X = (x - .5) * 2.2, Y = y * 1.15, Z = (z - .5) * .9;
-    var cs = Math.cos(yaw), sn = Math.sin(yaw), x1 = X * cs - Z * sn, z1 = X * sn + Z * cs;
-    var cp = Math.cos(pitch), sp = Math.sin(pitch), y1 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp;
-    var f = 2.6 / (2.6 + z2 + 1.2);
-    return [W / 2 + x1 * f * W * .44, H * .8 - y1 * f * H * .95, f];
+  var L = 14, R = 14, T = 34, B = 24;
+  function curva(pts) { // curva suave (Catmull-Rom → Bézier)
+    cx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      var c1y = p1[1] + (p2[1] - p0[1]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      c1y = Math.min(Math.max(c1y, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1])); c2y = Math.min(Math.max(c2y, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1]));
+      cx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, c1y, p2[0] - (p3[0] - p1[0]) / 6, c2y, p2[0], p2[1]);
+    }
   }
   function loop(t) {
     requestAnimationFrame(loop);
     if (!o.datos || document.hidden || box.offsetParent === null) return;
-    if (box.clientWidth !== W || box.clientHeight !== H) { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; anim = 0; }
+    if (box.clientWidth !== W || box.clientHeight !== H) { rs(); anim = 0; }
     if (!W) return;
-    var e = (t - t0) / 1000; if (!drag) yawObj += (Math.sin(e * .25) * .45 - .35 - yawObj) * .01;
-    yaw += (yawObj - yaw) * .12; anim = Math.min(1, anim + .02);
-    var D = o.datos, dm = D.dm, mx = Math.max.apply(null, D.diario.concat([D.P ? D.P / dm * 2 : 1])) || 1;
+    var e = (t - t0) / 1000, D = o.datos, dm = D.dm, oc = document.body.classList.contains('oculto');
+    anim = Math.min(1, anim + .018); var ea = 1 - Math.pow(1 - anim, 3);
+    var acc = [0], s = 0; for (var i = 0; i < D.dia; i++) { s += D.diario[i]; acc.push(s); }
+    var tope = Math.max(s, D.proy, 1) * 1.22, verP = D.P && D.P <= tope * 1.35; if (verP) tope = Math.max(tope, D.P * 1.08);
+    var gw = W - L - R, gh = H - T - B, X = function (d) { return L + d / dm * gw; }, Y = function (v) { return T + gh - v / tope * gh; };
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-    // piso con malla
-    cx.lineWidth = 1;
-    for (var i = 0; i <= 10; i++) { var a = proj(i / 10, 0, 0), b = proj(i / 10, 0, 1); cx.strokeStyle = 'rgba(77,143,229,' + (.06 + .05 * (i % 5 === 0)) + ')'; cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); }
-    for (var j = 0; j <= 4; j++) { var a2 = proj(0, 0, j / 4), b2 = proj(1, 0, j / 4); cx.strokeStyle = 'rgba(77,143,229,.07)'; cx.beginPath(); cx.moveTo(a2[0], a2[1]); cx.lineTo(b2[0], b2[1]); cx.stroke(); }
-    // barras diarias (cubos)
-    var lim = D.P ? D.P / dm : Infinity, bw = .8 / dm, zf = .38, zb = .62;
-    var orden = []; for (var k = 0; k < dm; k++) orden.push(k);
-    orden.sort(function (p, q) { return proj((q + .5) / dm, 0, .5)[2] - proj((p + .5) / dm, 0, .5)[2]; });
-    orden.forEach(function (k) {
-      var v = D.diario[k], fut = k + 1 > D.dia; if (!v && !fut) v = 0;
-      var x0 = (k + .5) / dm - bw / 2, x1 = x0 + bw, h = fut ? .015 : Math.max(.01, v / mx * .9) * anim;
-      var over = v > lim, col = fut ? [255, 255, 255, .06] : over ? [236, 106, 100, 1] : [77, 143, 229, 1];
-      function q(pts, sh) { cx.beginPath(); pts.forEach(function (pp, i2) { var r = proj(pp[0], pp[1], pp[2]); i2 ? cx.lineTo(r[0], r[1]) : cx.moveTo(r[0], r[1]); }); cx.closePath(); cx.fillStyle = 'rgba(' + Math.round(col[0] * sh) + ',' + Math.round(col[1] * sh) + ',' + Math.round(col[2] * sh) + ',' + col[3] * (fut ? 1 : .92) + ')'; cx.fill(); }
-      q([[x0, 0, zf], [x1, 0, zf], [x1, h, zf], [x0, h, zf]], .8);
-      q(Math.sin(yaw) < 0 ? [[x1, 0, zf], [x1, 0, zb], [x1, h, zb], [x1, h, zf]] : [[x0, 0, zf], [x0, 0, zb], [x0, h, zb], [x0, h, zf]], .55);
-      q([[x0, h, zf], [x1, h, zf], [x1, h, zb], [x0, h, zb]], 1.15);
-      if (!fut && v && h > .05) { var top = proj((k + .5) / dm, h, .5); cx.fillStyle = over ? 'rgba(236,106,100,.25)' : 'rgba(77,143,229,.22)'; cx.beginPath(); cx.arc(top[0], top[1], 7 * top[2], 0, 7); cx.fill(); }
-    });
-    // líneas acumuladas en el plano del fondo (escala presupuesto)
-    if (D.P) {
-      var tope = Math.max(D.P, D.proy) * 1.05, yIdeal = function (dd) { return D.P * dd / dm / tope * .95; };
-      cx.setLineDash([4, 4]); cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = 1.4; cx.beginPath();
-      [0, dm].forEach(function (dd, i3) { var r = proj(dd / dm, yIdeal(dd), 1); i3 ? cx.lineTo(r[0], r[1]) : cx.moveTo(r[0], r[1]); }); cx.stroke(); cx.setLineDash([]);
-      var acc = 0, pts = [proj(0, 0, 1)];
-      for (var dd = 0; dd < D.dia; dd++) { acc += D.diario[dd]; pts.push(proj((dd + 1) / dm, acc / tope * .95 * anim, 1)); }
-      cx.strokeStyle = '#e9b949'; cx.lineWidth = 2.2; cx.shadowColor = 'rgba(233,185,73,.7)'; cx.shadowBlur = 10; cx.beginPath();
-      pts.forEach(function (r, i4) { i4 ? cx.lineTo(r[0], r[1]) : cx.moveTo(r[0], r[1]); }); cx.stroke(); cx.shadowBlur = 0;
-      var last = pts[pts.length - 1]; cx.fillStyle = '#e9b949'; cx.beginPath(); cx.arc(last[0], last[1], 3.5, 0, 7); cx.fill();
-      var pf = proj(1, D.P / tope * .95, 1); cx.fillStyle = 'rgba(255,255,255,.55)'; cx.font = '600 10px Inter,system-ui'; cx.textAlign = 'right';
-      if (!document.body.classList.contains('oculto')) cx.fillText('Presupuesto ' + corto(D.P), pf[0], pf[1] - 6);
+    // malla de ondas de fondo
+    for (var k = 0; k < 7; k++) {
+      cx.beginPath();
+      for (var xx = 0; xx <= W; xx += 6) { var yy = T + gh * .55 + Math.sin(xx / W * 5 + e * .6 + k * .5) * (8 + k * 3) + (k - 3) * 9; xx ? cx.lineTo(xx, yy) : cx.moveTo(xx, yy); }
+      cx.strokeStyle = 'rgba(77,143,229,' + (.035 + .012 * (3 - Math.abs(k - 3))) + ')'; cx.lineWidth = 1; cx.stroke();
+    }
+    // guías horizontales
+    cx.font = '500 10px Inter,system-ui'; cx.textAlign = 'left';
+    for (var g = 1; g <= 3; g++) { var gy = T + gh - gh * g / 3; cx.strokeStyle = 'rgba(255,255,255,.05)'; cx.beginPath(); cx.moveTo(L, gy); cx.lineTo(W - R, gy); cx.stroke(); if (!oc && !(verP && Math.abs(gy - Y(D.P)) < 16)) { cx.fillStyle = 'rgba(255,255,255,.28)'; cx.fillText(corto(tope * g / 3), L, gy - 4); } }
+    // barras finas del gasto diario
+    var mxD = Math.max.apply(null, D.diario) || 1, lim = D.P ? D.P / dm : Infinity, bw = Math.max(2, gw / dm * .42);
+    for (var j = 0; j < dm; j++) {
+      var bx = X(j + .5) - bw / 2, fut = j + 1 > D.dia, v = D.diario[j], bh = fut ? 2 : Math.max(2, v / mxD * gh * .32 * ea);
+      cx.fillStyle = fut ? 'rgba(255,255,255,.06)' : v > lim * 2 ? 'rgba(236,106,100,.6)' : 'rgba(77,143,229,' + (sel === j + 1 ? .7 : .28) + ')';
+      cx.beginPath(); if (cx.roundRect) cx.roundRect(bx, T + gh - bh, bw, bh, bw / 2); else cx.rect(bx, T + gh - bh, bw, bh); cx.fill();
+    }
+    // línea de presupuesto
+    if (verP) { var py = Y(D.P); cx.setLineDash([2, 4]); cx.strokeStyle = 'rgba(236,106,100,.6)'; cx.beginPath(); cx.moveTo(L, py); cx.lineTo(W - R, py); cx.stroke(); cx.setLineDash([]); if (!oc) { cx.fillStyle = 'rgba(236,106,100,.85)'; cx.textAlign = 'right'; cx.fillText('Presupuesto ' + corto(D.P), W - R, py - 5); } }
+    // acumulado: área + línea luminosa (se dibuja de izquierda a derecha)
+    var pts = acc.map(function (v, d) { return [X(d), Y(v * ea)]; });
+    cx.save(); cx.beginPath(); cx.rect(0, 0, L + (X(D.dia) - L) * ea + 2, H); cx.clip();
+    var gA = cx.createLinearGradient(0, T, 0, T + gh); gA.addColorStop(0, 'rgba(77,143,229,.38)'); gA.addColorStop(1, 'rgba(77,143,229,0)');
+    cx.beginPath(); curva(pts); cx.lineTo(pts[pts.length - 1][0], T + gh); cx.lineTo(L, T + gh); cx.closePath(); cx.fillStyle = gA; cx.fill();
+    var gL = cx.createLinearGradient(L, 0, X(D.dia), 0); gL.addColorStop(0, '#2f6fc7'); gL.addColorStop(1, '#9cc4ff');
+    cx.beginPath(); curva(pts); cx.strokeStyle = gL; cx.lineWidth = 2.6; cx.lineJoin = 'round'; cx.shadowColor = 'rgba(77,143,229,.9)'; cx.shadowBlur = 14; cx.stroke(); cx.shadowBlur = 0;
+    cx.restore();
+    // proyección a fin de mes
+    var last = pts[pts.length - 1];
+    if (anim >= 1 && D.dia < dm) {
+      var pc = D.P && D.proy > D.P ? 'rgba(233,185,73,.8)' : 'rgba(255,255,255,.45)';
+      cx.setLineDash([4, 5]); cx.strokeStyle = pc; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(last[0], last[1]); cx.lineTo(X(dm), Y(D.proy)); cx.stroke(); cx.setLineDash([]);
+      cx.fillStyle = pc; cx.beginPath(); cx.arc(X(dm), Y(D.proy), 3, 0, 7); cx.fill();
+    }
+    // punto de hoy con pulso
+    if (anim >= 1) {
+      var pu = (e % 2) / 2; cx.strokeStyle = 'rgba(156,196,255,' + (1 - pu) * .7 + ')'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(last[0], last[1], 4 + pu * 12, 0, 7); cx.stroke();
+      cx.fillStyle = '#fff'; cx.shadowColor = '#4d8fe5'; cx.shadowBlur = 12; cx.beginPath(); cx.arc(last[0], last[1], 4, 0, 7); cx.fill(); cx.shadowBlur = 0;
+    }
+    // eje de días
+    cx.fillStyle = 'rgba(255,255,255,.32)'; cx.font = '500 10px Inter,system-ui';
+    [[1, 'left'], [Math.round(dm / 2), 'center'], [dm, 'right']].forEach(function (a) { cx.textAlign = a[1]; cx.fillText(a[0] + ' ' + MESES[new Date().getMonth()].slice(0, 3).toLowerCase(), a[1] === 'left' ? L : a[1] === 'right' ? W - R : X(a[0] - .5), H - 7); });
+    // detalle al tocar
+    if (sel) {
+      var sx = X(sel), sy = Y(acc[sel]);
+      cx.strokeStyle = 'rgba(255,255,255,.25)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(sx, T - 4); cx.lineTo(sx, T + gh); cx.stroke();
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(sx, sy, 4.5, 0, 7); cx.fill();
+      var t1 = sel + ' ' + MESES[new Date().getMonth()].slice(0, 3).toLowerCase() + ' · ' + (oc ? '•••' : $f(D.diario[sel - 1])), t2 = 'Llevabas ' + (oc ? '•••' : $f(acc[sel]));
+      cx.font = '600 11.5px Inter,system-ui'; var tw = Math.max(cx.measureText(t1).width, cx.measureText(t2).width) + 20, tx = Math.max(4, Math.min(W - tw - 4, sx - tw / 2));
+      cx.fillStyle = 'rgba(20,22,26,.94)'; cx.strokeStyle = 'rgba(255,255,255,.12)'; cx.beginPath(); if (cx.roundRect) cx.roundRect(tx, 0, tw, 32, 10); else cx.rect(tx, 0, tw, 32); cx.fill(); cx.stroke();
+      cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(t1, tx + 10, 13); cx.font = '500 10.5px Inter,system-ui'; cx.fillStyle = 'rgba(255,255,255,.55)'; cx.fillText(t2, tx + 10, 26);
     }
   }
   o.init = init; return o;
@@ -774,6 +809,7 @@ function pintar() {
   $('#kDisp').textContent = $f(disp); $('#kDisp').className = 'monto num ' + (disp < 0 ? 'dn' : 'up');
   $('#kProy').textContent = $f(proy); $('#kProy').className = 'monto num ' + (proy > P ? 'am' : '');
   $('#kDia').textContent = $f(Math.max(0, disp) / rest);
+  RES = { lista: lista, total: total, P: P, proy: proy, dm: dm, d: d, dia: hoy.getDate(), disp: disp, rest: rest };
   var hero = $('#hero'); hero.classList.remove('ambar', 'rojo');
   var av = '';
   if (P && total > P) { hero.classList.add('rojo'); av = '<div class="aviso rojo"><span class="e">⛔</span><span>Superaste tu presupuesto por <b class="monto num">' + $f(total - P) + '</b>.</span></div>'; }
@@ -860,6 +896,52 @@ $('#hojaX').onclick = cerrarHoja;
   h.addEventListener('touchend', function () { if (y0 === null) return; h.style.transition = ''; h.style.transform = ''; if (dy > 90) cerrarHoja(); y0 = null; });
 })();
 function chipsCat(sel) { return '<div class="chips" id="hCats">' + CAT_N.map(function (c) { return '<button class="chip' + (c === sel ? ' on' : '') + '" data-cat="' + esc(c) + '">' + emo(c) + ' ' + esc(c) + '</button>'; }).join('') + '</div>'; }
+/* ---------- Detalle al tocar un monto ---------- */
+var RES = null;
+function fila(a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; }
+function hojaKpi(tipo) {
+  var r = RES; if (!r) return;
+  var mes = MESES[new Date().getMonth()].toLowerCase(), M = function (n) { return '<span class="monto num">' + $f(n) + '</span>'; };
+  var ritmo = r.d > 0.5 ? r.total / r.d : r.total, quedan = r.dm - r.dia;
+  var btnAct = '<button class="btn sec" id="kAct">↻ Actualizar</button>';
+  if (tipo === 'gasto') {
+    var ms = r.lista.slice().sort(function (a, b) { return b.monto - a.monto; }), big = ms[0];
+    var hoyS = r.lista.filter(function (m) { return new Date(m.fecha).getDate() === r.dia; }).reduce(function (s, m) { return s + m.monto; }, 0);
+    var porC = {}; r.lista.forEach(function (m) { var c = catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
+    var cs = Object.keys(porC).sort(function (a, b) { return porC[b] - porC[a]; }).slice(0, 4);
+    abrirHoja('<h3>Gastado en ' + mes + '</h3><div class="hbig">' + M(r.total) + '</div><div class="hsub">' + r.lista.length + ' compras</div>' +
+      '<div class="dl">' + fila('Hoy', M(hoyS)) + fila('Promedio por día', M(ritmo)) + fila('Promedio por compra', M(r.lista.length ? r.total / r.lista.length : 0)) +
+      (big ? fila('Compra más grande', esc(big.comercio || 'Compra') + ' · ' + M(big.monto)) : '') + '</div>' +
+      '<div class="lbl" style="margin:6px 0 4px">Dónde se fue</div><div class="dl">' + cs.map(function (c) { return '<div class="tk" data-kcat="' + esc(c) + '"><span>' + emo(c) + ' ' + esc(c) + ' ›</span><b>' + M(porC[c]) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="g"><button class="btn" id="kMovs">Ver y editar movimientos</button><button class="btn sec" id="kNuevo">+ Agregar gasto</button>' + btnAct + '</div>');
+    $('#kMovs').onclick = function () { cerrarHoja(); irTab(1); };
+    $('#kNuevo').onclick = function () { hojaMov(null); };
+    $$('[data-kcat]').forEach(function (x) { x.onclick = function () { cerrarHoja(); abrirCat(x.dataset.kcat); }; });
+  } else if (tipo === 'proy') {
+    var dif = r.P - r.proy, maxDia = quedan > 0 ? Math.max(0, r.P - r.total) / quedan : 0;
+    abrirHoja('<h3>Proyección a fin de mes</h3><div class="hbig">' + M(r.proy) + '</div><div class="hsub">si sigues gastando como hasta hoy</div>' +
+      '<div class="dl">' + fila('Llevas gastado', M(r.total)) + fila('Tu ritmo', M(ritmo) + ' al día') + fila('Días del mes', r.dm) +
+      (r.P ? fila(dif >= 0 ? 'Te sobrarían' : 'Te pasarías por', '<span class="' + (dif >= 0 ? 'up' : 'dn') + '">' + M(Math.abs(dif)) + '</span>') : '') +
+      (r.P && quedan > 0 ? fila('Para no pasarte', 'máx. ' + M(maxDia) + ' al día') : '') + '</div>' +
+      '<div class="g"><button class="btn sec" id="kPres">Cambiar presupuesto</button>' + btnAct + '</div>');
+    $('#kPres').onclick = function () { hojaKpi('pres'); };
+  } else { // pres, disp, dia → ver y cambiar presupuesto
+    var tit = { pres: 'Presupuesto del mes', disp: 'Disponible', dia: 'Puedes gastar por día' }[tipo];
+    var big2 = tipo === 'disp' ? r.disp : tipo === 'dia' ? Math.max(0, r.disp) / r.rest : r.P;
+    abrirHoja('<h3>' + tit + '</h3><div class="hbig' + (tipo === 'disp' ? (r.disp < 0 ? ' dn' : ' up') : '') + '">' + M(big2) + '</div>' +
+      '<div class="hsub">' + (tipo === 'disp' ? 'presupuesto menos lo gastado' : tipo === 'dia' ? 'disponible dividido en ' + r.rest + (r.rest === 1 ? ' día que queda' : ' días que quedan') : 'lo que te propones gastar en ' + mes) + '</div>' +
+      '<div class="dl">' + fila('Presupuesto', M(r.P)) + fila('Gastado', M(r.total)) + fila('Disponible', '<span class="' + (r.disp < 0 ? 'dn' : 'up') + '">' + M(r.disp) + '</span>') + fila('Por día (' + r.rest + (r.rest === 1 ? ' día' : ' días') + ')', M(Math.max(0, r.disp) / r.rest)) + '</div>' +
+      '<div class="lbl" style="margin:6px 0 6px">Cambiar presupuesto</div><div class="g"><input class="campo grande num" id="kIn" inputmode="numeric" value="' + $f(r.P) + '">' +
+      '<div class="chips" id="kChips">' + [400000, 600000, 800000, 1000000, 1500000].map(function (v) { return '<button class="chip" data-v="' + v + '">' + (v >= 1e6 ? '$' + String(v / 1e6).replace('.', ',') + (v === 1e6 ? ' millón' : ' millones') : '$' + v / 1000 + ' mil') + '</button>'; }).join('') + '</div>' +
+      '<button class="btn" id="kOk">Guardar</button>' + btnAct + '</div>');
+    $('#kIn').oninput = function () { var v = this.value.replace(/\D/g, ''); this.value = v ? $f(+v) : ''; };
+    $('#kChips').onclick = function (e) { var b = e.target.closest('[data-v]'); if (b) $('#kIn').value = $f(+b.dataset.v); };
+    $('#kOk').onclick = function () { var v = +$('#kIn').value.replace(/\D/g, ''); if (!v) return $('#kIn').focus(); guardarPres(v); setTimeout(function () { hojaKpi(tipo); }, 400); };
+  }
+  $('#kAct').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Actualizando…'; actualizar().then(function () { hojaKpi(tipo); toast('Actualizado'); }, function () { b.disabled = false; b.textContent = '↻ Actualizar'; toast('Sin conexión'); }); };
+}
+function actualizar() { return DB.cargar().then(pintar); }
+document.addEventListener('visibilitychange', function () { if (!document.hidden && usuario) actualizar().catch(function () {}); });
 function hojaMov(m) {
   var nuevo = !m; m = m || { monto: '', comercio: '', tarjeta: '', fecha: new Date().toISOString(), origen: 'manual' };
   var c = nuevo ? null : catDe(m), f = new Date(m.fecha); f.setMinutes(f.getMinutes() - f.getTimezoneOffset());
@@ -916,6 +998,7 @@ document.addEventListener('click', function (e) {
   else if ((b = t.closest('[data-pop]'))) $('#' + b.dataset.pop).classList.toggle('on');
   else if ((b = t.closest('[data-mes]'))) { mesSel = +b.dataset.mes; pintarMovs(); }
   else if ((b = t.closest('[data-pres]'))) guardarPres(+b.dataset.pres);
+  else if ((b = t.closest('[data-kpi]'))) hojaKpi(b.dataset.kpi);
   else if ((b = t.closest('[data-cat-tog]'))) { var w = b.parentNode, c = w.dataset.cat; catAbiertas[c] = !catAbiertas[c]; w.classList.toggle('abierta', !!catAbiertas[c]); }
   else if ((b = t.closest('[data-copiar]'))) copiar($('#' + b.dataset.copiar).textContent);
   else if ((b = t.closest('[data-copiar-txt]'))) copiar(b.dataset.copiarTxt);
