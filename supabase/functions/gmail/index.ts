@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const G_ID = (Deno.env.get("GOOGLE_CLIENT_ID") || "").trim();
+const G_ID = "492031452227-l1mnc0uckpp2nni2gsk9o83ttlffn2uc.apps.googleusercontent.com"; // público (mismo de config.js)
 const G_SECRET = (Deno.env.get("GOOGLE_CLIENT_SECRET") || "").trim();
 const CRON = Deno.env.get("CRON_SECRET") || "";
 const APP = "https://gsosa123.github.io/gastos/";
