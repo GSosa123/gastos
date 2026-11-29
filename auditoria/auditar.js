@@ -5,6 +5,7 @@ const fs = require('fs');
 const SITIO = process.env.SITIO || 'https://gsosa123.github.io/gastos/';
 const cfg = fs.readFileSync(__dirname + '/../config.js', 'utf8');
 const URL_DB = cfg.match(/url:\s*'([^']+)'/)[1], KEY = cfg.match(/apikey:\s*'([^']+)'/)[1];
+const ATAJO = (cfg.match(/atajo:\s*'([^']*)'/) || [])[1];
 const fallas = [];
 const falla = (t) => { fallas.push(t); console.log('✗ ' + t); };
 const bien = (t) => console.log('✓ ' + t);
@@ -25,6 +26,7 @@ async function probar(nombre, disp) {
     await pag.waitForSelector('#login.on', { timeout: 20000 });
     bien(`${nombre}: abre la pantalla de entrada`);
     if (!(await pag.isVisible(nombre === 'iPhone' ? '#instIOS' : '#instAnd'))) falla(`${nombre}: no aparece la ayuda para instalar`);
+    if (!(await pag.isVisible('#lgOlvide'))) falla(`${nombre}: falta ¿Olvidaste tu contraseña?`);
     await pag.screenshot({ path: `capturas/${nombre}-1-entrada.png` });
     await pag.fill('#lgMail', mail); await pag.fill('#lgPass', pass); await pag.click('#lgEnviar');
     const r = await Promise.race([
@@ -38,25 +40,51 @@ async function probar(nombre, disp) {
       return;
     }
     bien(`${nombre}: crea cuenta y entra en un paso`);
-    await pag.waitForTimeout(1500); await pag.screenshot({ path: `capturas/${nombre}-2-inicio.png` });
-    await pag.click('#barra button[data-tab="2"]'); await pag.waitForTimeout(800);
+    // Bienvenida
+    if (await pag.waitForSelector('#bienv', { timeout: 6000 }).then(() => true, () => false)) {
+      await pag.screenshot({ path: `capturas/${nombre}-2-bienvenida.png` });
+      await pag.fill('#bPres', '500000'); await pag.fill('#bIng', '1500000'); await pag.click('#bListo');
+      await pag.waitForSelector('#v-con.on', { timeout: 8000 }).then(() => bien(`${nombre}: bienvenida guarda y lleva a Conectar`), () => falla(`${nombre}: la bienvenida no lleva a Conectar`));
+    } else falla(`${nombre}: no aparece la bienvenida en una cuenta nueva`);
+    await pag.waitForTimeout(800);
     const card = nombre === 'iPhone' ? '#cardAP' : '#cardAnd';
     if (!(await pag.isVisible(card))) falla(`${nombre}: Conectar no muestra la guía correcta`);
+    if (nombre === 'iPhone' && ATAJO && !(await pag.isVisible('#btnAtajo'))) falla('iPhone: no aparece el botón Agregar Atajo');
     const tok = (await pag.textContent(nombre === 'iPhone' ? '#cpTok' : '#cpBody')) || '';
     const token = (tok.match(/[0-9a-f-]{36}/) || [])[0];
     if (!token) falla(`${nombre}: Conectar no muestra la clave personal`); else bien(`${nombre}: Conectar muestra su clave`);
     await pag.screenshot({ path: `capturas/${nombre}-3-conectar.png`, fullPage: true });
-    // Simula una compra como lo haría el Atajo / MacroDroid
     if (token) {
-      const ruta = nombre === 'iPhone' ? '/rest/v1/rpc/registrar' : '/rest/v1/rpc/registrar_aviso';
-      const cuerpo = nombre === 'iPhone' ? { token, monto: '1.234', comercio: 'AUDITORIA', tarjeta: 'Prueba' } : { token, titulo: 'Banco', texto: 'Compra por $1.234 en AUDITORIA con tu tarjeta' };
-      const res = await (await api(ruta, { method: 'POST', body: JSON.stringify(cuerpo) })).json();
-      if (res !== 'ok') falla(`${nombre}: una compra automática no se guardó (${JSON.stringify(res)})`); else bien(`${nombre}: compra automática guardada`);
+      const reg = async (ruta, c) => (await api(ruta, { method: 'POST', body: JSON.stringify({ token, ...c }) })).json();
+      // Compra como la manda el Atajo / MacroDroid
+      const r1 = nombre === 'iPhone' ? await reg('/rest/v1/rpc/registrar', { monto: '$12.990', comercio: 'LIDER EXPRESS', tarjeta: 'Prueba' })
+                                     : await reg('/rest/v1/rpc/registrar_aviso', { titulo: 'Banco', texto: 'Compra por $12.990 en LIDER EXPRESS con tu tarjeta' });
+      r1 === 'ok' ? bien(`${nombre}: compra automática guardada`) : falla(`${nombre}: una compra automática no se guardó (${JSON.stringify(r1)})`);
+      // La misma compra por correo no se duplica
+      const r2 = await reg('/rest/v1/rpc/registrar', { monto: '12990', comercio: 'Lider', origen: 'correo', ref: 'aud-' + Date.now() });
+      r2 === 'ya estaba' ? bien(`${nombre}: no duplica compra que llega por correo`) : falla(`${nombre}: compra duplicada por correo (${JSON.stringify(r2)})`);
+      await reg('/rest/v1/rpc/registrar', { monto: '400000', comercio: 'ARRIENDO DEPTO', origen: 'correo', ref: 'aud-a-' + Date.now() });
+      await reg('/rest/v1/rpc/registrar', { monto: '5.500', comercio: 'UBER TRIP' });
+      const malo = await reg('/rest/v1/rpc/registrar', { monto: 'abc', comercio: 'X' });
+      if (malo !== 'monto inválido') falla(`${nombre}: acepta montos inválidos (${JSON.stringify(malo)})`);
+      await pag.reload({ waitUntil: 'networkidle' }); await pag.waitForSelector('#app:not([hidden])', { timeout: 15000 });
+      await pag.click('#barra button[data-tab="0"]'); await pag.waitForTimeout(1500);
+      const txt = await pag.textContent('#v-inicio');
+      for (const [k, d] of [['Supermercado', 'categoría automática'], ['Vivienda', 'gasto fijo (arriendo)'], ['Transporte', 'categoría Transporte']]) if (!txt.includes(k)) falla(`${nombre}: no aparece ${d} en Inicio`);
+      if (!/Terminarías el mes con|más de lo que ganas/.test(txt)) falla(`${nombre}: no aparece con cuánto terminas el mes (sueldo)`); else bien(`${nombre}: categorías, fijos y sueldo se ven en Inicio`);
+      if (!/\$?418\.490|418\.490/.test(txt)) falla(`${nombre}: el total del mes no cuadra (esperado $418.490)`);
+      await pag.screenshot({ path: `capturas/${nombre}-4-inicio.png`, fullPage: true });
+      await pag.click('#barra button[data-tab="3"]'); await pag.waitForTimeout(600);
+      if (!/500\.000/.test(await pag.inputValue('#inPres'))) falla(`${nombre}: el presupuesto de la bienvenida no quedó guardado`);
     }
     jwt = await pag.evaluate(() => { for (const k of Object.keys(localStorage)) if (/auth-token/.test(k)) return JSON.parse(localStorage[k]).access_token; });
     if (errores.length) falla(`${nombre}: errores en la página: ${errores.slice(0, 3).join(' | ')}`);
   } catch (e) { falla(`${nombre}: ${e.message.split('\n')[0]}`); await pag.screenshot({ path: `capturas/${nombre}-error.png` }).catch(() => {}); }
   finally {
+    if (jwt) {
+      try { await pag.click('#barra button[data-tab="3"]'); await pag.click('#btnBorrarCta'); await pag.click('#btnBorrarCta'); await pag.waitForSelector('#login.on', { timeout: 10000 }); bien(`${nombre}: Eliminar mi cuenta funciona`); jwt = null; }
+      catch (e) { falla(`${nombre}: el botón Eliminar mi cuenta no funcionó`); }
+    }
     if (jwt) { const d = await api('/rest/v1/rpc/borrar_mi_cuenta', { method: 'POST', body: '{}' }, jwt); if (!d.ok) falla(`${nombre}: no se pudo borrar la cuenta de prueba (${d.status})`); else bien(`${nombre}: cuenta de prueba borrada`); }
     await nav.close();
   }
