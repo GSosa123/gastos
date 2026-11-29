@@ -428,6 +428,7 @@ var CATS = {
   'Suscripciones': ['🔁', /netflix|spotify|apple\.com|icloud|itunes|google|youtube|disney|hbo|max|prime ?video|paramount|chatgpt|openai|anthropic|claude|microsoft|adobe|crunchyroll|deezer|duolingo|mercurio|la tercera/i],
   'Salud': ['💊', /farmac|cruz verde|salcobrand|ahumada|dr ?simi|cl[ií]nica|dental|isapre|fonasa|m[eé]dic|laborator|optica/i],
   'Vivienda': ['🏡', /arriendo|dividendo|gastos comunes/i],
+  'Estudios': ['🎓', /u de chile|universidad|\bfen\b|colegio|matr[ií]cula|arancel|instituto|duoc|inacap/i],
   'Deudas': ['💳', /pago de cr[eé]dito|pr[eé]stamo|cuota cr[eé]dito|desgravamen/i],
   'Hogar y servicios': ['🏠', /enel|cge|aguas|essbio|metrogas|abastible|lipigas|gasco|vtr|entel|movistar|wom|claro|gtd|mundo|chilquinta|arriendo|gastos comunes|luz|ferreter/i],
   'Ocio': ['🎟️', /cine|cinemark|cineplanet|ticketmaster|puntoticket|passline|steam|playstation|xbox|nintendo|gimnasio|smartfit|sportlife|pacific|bowling|teatro/i],
@@ -469,6 +470,8 @@ function demoDB() {
   for (var j = 0; j < 14; j++) lista.push({ id: 100 + j, fecha: new Date(y, mo - 1, 2 + j * 2, 13).toISOString(), monto: 12000 + (j * 7919) % 50000, comercio: base[j][0], tarjeta: base[j][3], origen: base[j][2], categoria: null });
   lista.push({ id: 900, fecha: new Date(y, mo, 2, 12).toISOString(), monto: 429796, comercio: 'Arriendo (Servipag)', tarjeta: 'Cuenta corriente', origen: 'manual', categoria: null },
     { id: 901, fecha: new Date(y, mo, Math.min(9, d), 12).toISOString(), monto: 199841, comercio: 'Pago de credito', tarjeta: 'Cuenta corriente', origen: 'manual', categoria: null },
+    { id: 904, fecha: new Date(y, mo, 5, 12).toISOString(), monto: 581302, comercio: 'U DE CHILE FEN', tarjeta: '•••• 5292', origen: 'manual', categoria: null },
+    { id: 905, fecha: new Date(y, mo - 1, 5, 12).toISOString(), monto: 581302, comercio: 'U DE CHILE FEN', tarjeta: '•••• 5292', origen: 'manual', categoria: null },
     { id: 902, fecha: new Date(y, mo - 1, 2, 12).toISOString(), monto: 429796, comercio: 'Arriendo (Servipag)', tarjeta: 'Cuenta corriente', origen: 'manual', categoria: null },
     { id: 903, fecha: new Date(y, mo - 1, 9, 12).toISOString(), monto: 199841, comercio: 'Pago de credito', tarjeta: 'Cuenta corriente', origen: 'manual', categoria: null });
   var n = 1000;
@@ -580,8 +583,8 @@ function filaMovCat(m) {
 /* ================= Portada gerencial ================= */
 function corto(n) { n = Math.round(n || 0); return n >= 1e6 ? '$' + (n / 1e6).toFixed(1).replace('.', ',') + 'M' : n >= 1000 ? '$' + Math.round(n / 1000) + ' mil' : '$' + n; }
 var PRESC = { 'Comida': 1, 'Compras': 1, 'Ocio': 1, 'Suscripciones': 1, 'Otros': 1 };
-var COL_CAT = { 'Supermercado': '#4fc391', 'Comida': '#e98a49', 'Transporte': '#4d8fe5', 'Compras': '#c46ad9', 'Suscripciones': '#8db8f0', 'Salud': '#ec6a64', 'Hogar y servicios': '#e9b949', 'Ocio': '#5fd3c9', 'Vivienda': '#f0a35e', 'Deudas': '#b07cf0', 'Otros': '#9aa0a6' };
-var FIJAS = { 'Vivienda': 1, 'Deudas': 1 };
+var COL_CAT = { 'Supermercado': '#4fc391', 'Comida': '#e98a49', 'Transporte': '#4d8fe5', 'Compras': '#c46ad9', 'Suscripciones': '#8db8f0', 'Salud': '#ec6a64', 'Hogar y servicios': '#e9b949', 'Ocio': '#5fd3c9', 'Vivienda': '#f0a35e', 'Deudas': '#b07cf0', 'Estudios': '#5fb0e9', 'Otros': '#9aa0a6' };
+var FIJAS = { 'Vivienda': 1, 'Deudas': 1, 'Estudios': 1 };
 function fijosDe(lista, k) { // gastos fijos pagados este mes + los del mes pasado que aún no llegan
   var pag = 0, vistos = {}; lista.forEach(function (m) { if (FIJAS[catDe(m)]) { pag += m.monto; vistos[norm(m.comercio)] = 1; } });
   var pend = 0, pendL = []; delMes(k - 1).forEach(function (m) { if (FIJAS[catDe(m)] && !vistos[norm(m.comercio)]) { pend += m.monto; pendL.push(m); vistos[norm(m.comercio)] = 1; } });
@@ -948,7 +951,7 @@ function hojaKpi(tipo) {
   } else if (tipo === 'proy') {
     var dif = r.P - r.proy, maxDia = quedan > 0 ? Math.max(0, r.P - r.total - r.FX.pend) / quedan : 0; ritmo = r.d > 0.5 ? r.vari / r.d : r.vari;
     abrirHoja('<h3>Proyección a fin de mes</h3><div class="hbig">' + M(r.proy) + '</div><div class="hsub">tus gastos fijos + tu ritmo del día a día</div>' +
-      '<div class="dl">' + fila('Gastos fijos (arriendo, préstamo)', M(r.FX.pag)) + (r.FX.pend ? fila('Fijos que aún faltan', M(r.FX.pend)) : '') + fila('Gastos del día a día', M(r.vari)) + fila('Ritmo del día a día', M(ritmo) + ' al día') +
+      '<div class="dl">' + fila('Gastos fijos (arriendo, estudios, préstamo)', M(r.FX.pag)) + (r.FX.pend ? fila('Fijos que aún faltan', M(r.FX.pend)) : '') + fila('Gastos del día a día', M(r.vari)) + fila('Ritmo del día a día', M(ritmo) + ' al día') +
       (r.P ? fila(dif >= 0 ? 'Te sobrarían' : 'Te pasarías por', '<span class="' + (dif >= 0 ? 'up' : 'dn') + '">' + M(Math.abs(dif)) + '</span>') : '') +
       (r.P && quedan > 0 ? fila('Para no pasarte', 'máx. ' + M(maxDia) + ' al día') : '') + '</div>' +
       '<div class="g"><button class="btn sec" id="kPres">Cambiar presupuesto</button>' + btnAct + '</div>');
