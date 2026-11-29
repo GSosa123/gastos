@@ -13,8 +13,8 @@ var ETIQUETA = 'Gastos ✓';
 function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('revisar').timeBased().everyMinutes(5).create();
-  var hoy = new Date();
-  revisar('after:' + hoy.getFullYear() + '/' + (hoy.getMonth() + 1) + '/1'); // primera vez: todo el mes
+  // Solo correos NUEVOS desde hoy: nunca se cargan compras pasadas (podrían ya estar en la app).
+  PropertiesService.getScriptProperties().setProperty('desde', String(Date.now()));
 }
 
 function revisar(desde) {
@@ -23,7 +23,8 @@ function revisar(desde) {
   var hilos = GmailApp.search(BUSQUEDA + ' -label:"' + ETIQUETA + '" ' + desde, 0, 100);
   hilos.forEach(function (h) {
     h.getMessages().forEach(function (m) {
-      var d = leer(m);
+      var ini = +PropertiesService.getScriptProperties().getProperty('desde') || Date.now();
+      var d = m.getDate().getTime() >= ini ? leer(m) : null;
       if (d) enviar(d);
     });
     h.addLabel(lbl);

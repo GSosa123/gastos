@@ -867,7 +867,7 @@ var NO_COMPRA = /transfer|traspaso|abono|dep[oó]sito|pago (de |a )?(tu |la )?ta
 function dudosos(lista) {
   return lista.filter(function (g) {
     if (g.origen !== 'correo') return false;
-    if (NO_COMPRA.test(g.comercio || '') || g.monto >= 3000000) return true;
+    if (NO_COMPRA.test(g.comercio || '') || g.monto >= 1000000) return true;
     var t = new Date(g.fecha).getTime();
     return lista.some(function (o) { return o.id !== g.id && Math.abs(o.monto - g.monto) < 1 && Math.abs(new Date(o.fecha).getTime() - t) < 3 * 864e5 && (o.origen !== 'correo' || o.id < g.id); });
   });
@@ -901,8 +901,15 @@ function pintar() {
   if (P && total > P) { hero.classList.add('rojo'); av = '<div class="aviso rojo"><span class="e">⛔</span><span>Superaste tu presupuesto por <b class="monto num">' + $f(total - P) + '</b>.</span></div>'; }
   else if (P && proy > P * 1.02) { hero.classList.add('ambar'); av = '<div class="aviso"><span class="e">⚠️</span><span>A este ritmo cerrarías el mes en <b class="monto num">' + $f(proy) + '</b>, <b class="monto num">' + $f(proy - P) + '</b> sobre tu presupuesto.</span></div>'; }
   var DUP = dudosos(lista); window.DUP = DUP;
+  // Salto brusco: compara con el último total que viste este mes
+  var kS = 'gastos_ult_' + (usuario && usuario.id) + '_' + k, ant = JSON.parse(ls(kS) || 'null');
+  var salto = ant && P && total - ant.t > Math.max(300000, P * 0.4) ? total - ant.t : 0;
+  if (!DEMO && !DUP.length && !salto) ls(kS, JSON.stringify({ t: total, f: Date.now() }));
+  if (salto && !DUP.length) av += '<div class="aviso" id="avSalto"><span class="e">📈</span><span>Tu gasto subió <b class="monto num">' + $f(salto) + '</b> desde la última vez. <a href="#" id="btnSalto" style="color:inherit;font-weight:700;text-decoration:underline">Revisar</a> · <a href="#" id="btnSaltoOk" style="color:inherit;text-decoration:underline">Está bien</a></span></div>';
   if (DUP.length) av += '<div class="aviso rojo" id="avDup"><span class="e">🧐</span><span>' + DUP.length + (DUP.length === 1 ? ' movimiento parece repetido o no es compra' : ' movimientos parecen repetidos o no son compras') + ' (<b class="monto num">' + $f(DUP.reduce(function (s, m) { return s + m.monto; }, 0)) + '</b>). <a href="#" id="btnDup" style="color:inherit;font-weight:700;text-decoration:underline">Quitarlos</a></span></div>';
   $('#hAviso').innerHTML = av;
+  var bs = $('#btnSalto'); if (bs) bs.onclick = function (e) { e.preventDefault(); $('#barra button[data-tab="1"]').click(); };
+  var bo = $('#btnSaltoOk'); if (bo) bo.onclick = function (e) { e.preventDefault(); ls(kS, JSON.stringify({ t: total, f: Date.now() })); pintar(); };
   var bd = $('#btnDup'); if (bd) bd.onclick = function (e) { e.preventDefault(); bd.textContent = 'Quitando…';
     DUP.reduce(function (p, m) { return p.then(function () { return DB.borrar(m.id); }); }, Promise.resolve()).then(DB.cargar).then(function () { pintar(); toast('Listo, corregido'); }); };
 
@@ -1109,8 +1116,8 @@ function copiar(txt) {
 }
 function guardarPres(v) { if (!v) return; DB.presupuesto(v).then(function () { perfil.presupuesto = v; pintar(); toast('Presupuesto: ' + $f(v)); }); }
 function guardarIng(v) { DB.ingreso(v).then(function () { perfil.ingreso = v; pintar(); toast('Sueldo guardado'); }, function () { toast('Falta activar el sueldo (te mando un paso)'); }); }
-$('#inIng').addEventListener('input', function () { var v = this.value.replace(/\D/g, ''); this.value = v ? $f(+v) : ''; });
-$('#inIng').addEventListener('change', function () { guardarIng(+this.value.replace(/\D/g, '')); });
+var tIng; $('#inIng').addEventListener('input', function () { var v = this.value.replace(/\D/g, ''); this.value = v ? $f(+v) : ''; clearTimeout(tIng); if (+v) tIng = setTimeout(function () { guardarIng(+v); }, 900); });
+$('#inIng').addEventListener('change', function () { clearTimeout(tIng); var v = +this.value.replace(/\D/g, ''); if (v !== (+perfil.ingreso || 0)) guardarIng(v); });
 $('#inPres').addEventListener('input', function () { var v = this.value.replace(/\D/g, ''); this.value = v ? $f(+v) : ''; });
 $('#inPres').addEventListener('change', function () { guardarPres(+this.value.replace(/\D/g, '')); });
 $('#q').addEventListener('input', pintarMovs);
@@ -1227,7 +1234,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611291815';
+var VERSION = '202611291830';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});

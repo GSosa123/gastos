@@ -54,7 +54,8 @@ async function sincronizar(con: any) {
   const tk = await token({ grant_type: "refresh_token", refresh_token: con.refresh_token });
   if (!tk.access_token) { await sb.from("gmail_conexiones").update({ estado: "reconectar" }).eq("user_id", con.user_id); return 0; }
   const H = { Authorization: "Bearer " + tk.access_token };
-  const desde = con.ultimo ? "newer_than:3d" : "after:" + new Date().toISOString().slice(0, 8).replace(/-/g, "/") + "01";
+  const desde = "newer_than:3d"; // solo correos nuevos desde que conectó (ver "creado" abajo)
+  const ini = new Date(con.creado || Date.now()).getTime();
   const l = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=" + encodeURIComponent(BUSQUEDA + " " + desde), { headers: H })).json();
   const { data: p } = await sb.from("perfiles").select("token").eq("user_id", con.user_id).single();
   let n = 0;
@@ -63,6 +64,7 @@ async function sincronizar(con: any) {
     const { count } = await sb.from("movimientos").select("id", { count: "exact", head: true }).eq("user_id", con.user_id).eq("ref", ref);
     if (count) continue;
     const msg = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + m.id + "?format=full", { headers: H })).json();
+    if (+msg.internalDate < ini) continue;
     const asunto = (msg.payload?.headers || []).find((h: any) => h.name.toLowerCase() === "subject")?.value || "";
     const d = leerTexto(asunto, texto(msg.payload));
     if (!d) continue;
