@@ -1237,7 +1237,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611291840';
+var VERSION = '202611291850';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
