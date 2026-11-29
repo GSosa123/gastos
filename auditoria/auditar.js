@@ -5,6 +5,7 @@ const fs = require('fs');
 const SITIO = process.env.SITIO || 'https://gsosa123.github.io/gastos/';
 const cfg = fs.readFileSync(__dirname + '/../config.js', 'utf8');
 const URL_DB = cfg.match(/url:\s*'([^']+)'/)[1], KEY = cfg.match(/apikey:\s*'([^']+)'/)[1];
+const GOOGLE = (cfg.match(/google:\s*'([^']*)'/) || [])[1];
 const ATAJO = (cfg.match(/atajo:\s*'([^']*)'/) || [])[1];
 const fallas = [];
 const falla = (t) => { fallas.push(t); console.log('✗ ' + t); };
@@ -49,6 +50,7 @@ async function probar(nombre, disp) {
     await pag.waitForTimeout(800);
     const card = nombre === 'iPhone' ? '#cardAP' : '#cardAnd';
     if (!(await pag.isVisible(card))) falla(`${nombre}: Conectar no muestra la guía correcta`);
+    if (GOOGLE && !(await pag.isVisible('#btnGoogle'))) falla(`${nombre}: no aparece Conectar con Google`);
     if (nombre === 'iPhone' && ATAJO && !(await pag.isVisible('#btnAtajo'))) falla('iPhone: no aparece el botón Agregar Atajo');
     const tok = (await pag.textContent(nombre === 'iPhone' ? '#cpTok' : '#cpBody')) || '';
     const token = (tok.match(/[0-9a-f-]{36}/) || [])[0];
