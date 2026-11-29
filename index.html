@@ -187,6 +187,11 @@ details[open] .mas svg{transform:rotate(180deg)}
 .login h1{font-size:28px;font-weight:800;letter-spacing:-.03em}
 .login p{color:var(--mut);font-size:14.5px;margin:6px 0 24px}
 .login .g{display:grid;gap:10px;text-align:left}
+.inst{display:none;margin:0 0 22px;padding:14px 16px;border-radius:18px;text-align:left;background:rgba(77,143,229,.08);border:1px solid rgba(141,184,240,.22);font-size:13.5px;line-height:1.45;color:var(--txt,#eee)}
+.inst.on{display:block}
+.inst b{color:#cfe0f7}
+.inst .k{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(77,143,229,.25);font-size:11px;font-weight:800;margin-right:6px}
+.inst .btn{margin-top:10px;height:40px;font-size:14px}
 .err{color:var(--dn);font-size:13px;min-height:18px;text-align:center}
 
 /* Barra flotante de vidrio líquido */
@@ -241,6 +246,8 @@ body.sin-sesion #barra{display:none}
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#8db8f0" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 9.5h19M6.5 15h4"/></svg></div>
     <h1>Gastos</h1>
     <p>Tu mes, bajo control.</p>
+    <div class="inst" id="instIOS"><div><span class="k">1</span>Toca <b>Compartir</b> <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 15V3M8 7l4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg> → <b>Agregar a inicio</b></div><div style="margin-top:6px"><span class="k">2</span>Abre <b>Gastos</b> desde tu pantalla de inicio</div></div>
+    <div class="inst" id="instAnd"><div>Instálala para abrirla como una app.</div><button class="btn" id="btnInstalar" hidden>Instalar Gastos</button><div id="instAndMan" style="margin-top:6px">Menú <b>⋮</b> → <b>Instalar app</b> (o <b>Agregar a pantalla principal</b>)</div></div>
     <div class="g" id="lg1">
       <input class="campo" id="lgMail" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com">
       <input class="campo" id="lgPass" type="password" autocomplete="current-password" placeholder="Contraseña">
@@ -389,6 +396,7 @@ body.sin-sesion #barra{display:none}
       <div class="g" style="display:grid;gap:10px">
         <button class="btn sec" id="btnToken">Generar nueva clave personal</button>
         <button class="btn sec" id="btnSalir">Cerrar sesión</button>
+        <button class="btn sec" id="btnBorrarCta" style="color:var(--dn)">Eliminar mi cuenta</button>
       </div>
     </article>
   </section>
@@ -487,6 +495,7 @@ function demoDB() {
     regla: function (p, c) { reglas[p] = c; return Promise.resolve(); },
     borrarRegla: function (p) { delete reglas[p]; return Promise.resolve(); },
     token: function () { return Promise.resolve(perfil.token); },
+    borrarCuenta: function () { return Promise.resolve(); },
     salir: function () { location.reload(); }
   };
 }
@@ -523,6 +532,7 @@ function realDB() {
     regla: function (p, c) { return sb.from('reglas').upsert({ patron: p, categoria: c }).then(ok); },
     borrarRegla: function (p) { return sb.from('reglas').delete().eq('patron', p).then(ok); },
     token: function () { return sb.rpc('regenerar_token').then(ok); },
+    borrarCuenta: function () { return sb.rpc('borrar_mi_cuenta').then(ok); },
     salir: function () { sb.auth.signOut().then(function () { location.reload(); }); }
   };
 }
@@ -548,6 +558,9 @@ function mostrarLogin() {
       });
     }).catch(function () { err('Sin conexión'); });
   };
+  var app = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!app && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('#instIOS').classList.add('on');
+  if (!app && /android/i.test(navigator.userAgent)) $('#instAnd').classList.add('on');
   $('#lgPass').onkeydown = function (e) { if (e.key === 'Enter') $('#lgEnviar').click(); };
 }
 
@@ -1066,6 +1079,10 @@ $('#btnToken').onclick = function () {
   var b = this; DB.token().then(function (t) { perfil.token = t; scriptTxt = ''; b.dataset.c = ''; b.textContent = 'Generar nueva clave personal'; pintar(); toast('Nueva clave lista'); scriptCorreo().then(function (x) { scriptTxt = x; }); });
 };
 $('#btnSalir').onclick = function () { DB.salir(); };
+$('#btnBorrarCta').onclick = function () {
+  if (this.dataset.c !== '1') { this.dataset.c = '1'; this.textContent = 'Toca otra vez: se borran tu cuenta y todos tus gastos'; return; }
+  this.disabled = true; DB.borrarCuenta().then(function () { DB.salir(); }).catch(function () { toast('No se pudo eliminar'); });
+};
 /* Importar: una compra por línea  ref|fecha ISO|monto|comercio|tarjeta */
 function leerLista(txt) {
   return txt.split(/\n+/).map(function (l) {
@@ -1079,6 +1096,14 @@ function importarLista(xs) {
     .catch(function () { toast('No se pudo importar'); });
 }
 $('#btnImp').onclick = function () { importarLista(leerLista($('#inImp').value)); };
+
+/* Android: botón Instalar de un toque */
+var promptInst = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); promptInst = e; $('#btnInstalar').hidden = false; $('#instAndMan').hidden = true;
+});
+$('#btnInstalar').onclick = function () { if (promptInst) { promptInst.prompt(); promptInst = null; } };
+window.addEventListener('appinstalled', function () { $('#instAnd').classList.remove('on'); });
 
 /* ---------- Arranque ---------- */
 ponerOjo(ls('gastos_ojo') === '1');

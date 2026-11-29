@@ -1,0 +1,23 @@
+name: Auditoría amigo nuevo
+on:
+  schedule:
+    - cron: '0 12 * * *'   # todos los días, 9:00 en Chile
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['auditoria/**', '.github/workflows/auditoria.yml']
+permissions:
+  contents: read
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.47.2 && npx playwright install --with-deps chromium
+      - run: node auditoria/auditar.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: capturas, path: 'capturas/', retention-days: 7 }
