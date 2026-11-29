@@ -37,11 +37,11 @@ function texto(p: any): string {
 // aunque alguien leyera la base de datos, no podría usarla.
 const LLAVE = crypto.subtle.digest("SHA-256", new TextEncoder().encode("gastos:" + (Deno.env.get("TOKEN_KEY") || Deno.env.get("GOOGLE_CLIENT_SECRET") || "")))
   .then((h) => crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]));
-const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const aB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 async function cifrar(t: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await LLAVE, new TextEncoder().encode(t)));
-  return "v1:" + b64(iv) + ":" + b64(c);
+  return "v1:" + aB64(iv) + ":" + aB64(c);
 }
 async function descifrar(t: string) {
   if (!t.startsWith("v1:")) return t; // guardada antes del cifrado
