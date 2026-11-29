@@ -191,6 +191,31 @@ details[open] .mas svg{transform:rotate(180deg)}
 #barra button.on{color:#eef4ff;text-shadow:0 0 10px rgba(141,184,240,.6)}
 body.sin-sesion #barra{display:none}
 
+
+/* ---- Portada gerencial ---- */
+.estado-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;border-radius:99px;font-size:13px;font-weight:700;margin-bottom:12px;border:1px solid}
+.estado-chip i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;animation:latido 2s infinite}
+.estado-chip.ok{color:var(--up);background:var(--up-bg);border-color:rgba(79,195,145,.25)}
+.estado-chip.am{color:var(--warn);background:var(--warn-bg);border-color:rgba(233,185,73,.25)}
+.estado-chip.rj{color:var(--dn);background:var(--dn-bg);border-color:rgba(236,106,100,.28)}
+@keyframes latido{50%{opacity:.35}}
+.g3d{position:relative;margin:14px -18px 0;height:190px;touch-action:pan-y}
+.g3d canvas{width:100%;height:100%;display:block}
+.g3d .ley3d{position:absolute;left:18px;right:18px;bottom:2px;display:flex;gap:14px;font-size:11px;color:var(--mut2)}
+.g3d .ley3d b{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.esfera{position:relative;height:300px;margin:0 -18px;touch-action:none;cursor:grab}
+.esfera canvas{width:100%;height:100%;display:block}
+.h2 small{font-weight:500;color:var(--mut2);font-size:12px}
+.ahorro-top{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.ahorro-top b{font-size:28px;font-weight:800;color:var(--up);letter-spacing:-.02em}
+.ahorro-top span{font-size:13px;color:var(--mut)}
+.reco{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+.reco .e{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.05);font-size:16px}
+.reco p{font-size:14px;line-height:1.4}
+.reco small{display:block;font-size:12.5px;color:var(--mut2);margin-top:2px}
+.reco .v{color:var(--up);font-weight:700}
+.reco .w{color:var(--warn);font-weight:700}
+
 .oculto .monto{filter:blur(9px);opacity:.75;transition:filter .25s}
 .monto{transition:filter .25s}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:80;transform:translate(-50%,-140%);padding:10px 16px;border-radius:99px;background:rgba(30,32,36,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line2);font-size:13.5px;font-weight:600;transition:transform .35s cubic-bezier(.3,1.3,.5,1);white-space:nowrap}
@@ -229,6 +254,7 @@ body.sin-sesion #barra{display:none}
     </header>
 
     <article class="card hero" id="hero">
+      <div class="estado-chip ok" id="hEstado"><i></i><span>Vas bien</span></div>
       <div class="lbl">Gastado</div>
       <div class="gasto num monto" id="hGasto">$0</div>
       <div class="de">de <b class="monto num" id="hPres">$0</b></div>
@@ -239,12 +265,24 @@ body.sin-sesion #barra{display:none}
         <div class="kpi"><div class="lbl">Proyección</div><b class="monto num" id="kProy">$0</b></div>
         <div class="kpi"><div class="lbl">Por día</div><b class="monto num" id="kDia">$0</b></div>
       </div>
+      <div class="g3d" id="g3d"><canvas></canvas><div class="ley3d"><span><b style="background:var(--acc)"></b>Gasto diario</span><span><b style="background:#fff"></b>Ritmo ideal</span><span><b style="background:var(--warn)"></b>Tu acumulado</span></div></div>
       <div id="hAviso"></div>
       <button class="nota-i" data-pop="pop1"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Cómo se calcula</button>
       <p class="pop" id="pop1">La proyección extiende tu ritmo diario actual hasta fin de mes. La línea blanca marca dónde deberías ir hoy para cerrar justo en el presupuesto; la zona rayada es lo proyectado. "Por día" es lo que puedes gastar cada día restante.</p>
     </article>
 
     <article class="card">
+      <div class="h2"><span>Ahorro y recomendaciones</span></div>
+      <div class="ahorro-top"><b class="monto num" id="ahTotal">$0</b><span>podrías ahorrar este mes</span></div>
+      <div id="recos"></div>
+    </article>
+
+    <article class="card">
+      <div class="h2"><span>Tus gastos en 3D</span><small>gira con el dedo · toca una burbuja</small></div>
+      <div class="esfera" id="esfera"><canvas></canvas></div>
+    </article>
+
+    <article class="card" id="cardCats">
       <div class="h2"><span>Por categoría</span></div>
       <div class="apilada" id="catBarra"></div>
       <div id="catTop"></div>
@@ -519,6 +557,205 @@ function filaMovCat(m) {
   return '<button class="mov" data-mov="' + m.id + '"><span style="min-width:0"><span class="n" style="display:block">' + esc(m.comercio || 'Compra') +
     '</span><span class="s">' + d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3) + ' · ' + esc(hora(m.fecha)) + '</span></span><span class="m monto num">' + $f(m.monto) + '</span></button>';
 }
+
+/* ================= Portada gerencial ================= */
+function corto(n) { n = Math.round(n || 0); return n >= 1e6 ? '$' + (n / 1e6).toFixed(1).replace('.', ',') + 'M' : n >= 1000 ? '$' + Math.round(n / 1000) + ' mil' : '$' + n; }
+var PRESC = { 'Comida': 1, 'Compras': 1, 'Ocio': 1, 'Suscripciones': 1, 'Otros': 1 };
+var COL_CAT = { 'Supermercado': '#4fc391', 'Comida': '#e98a49', 'Transporte': '#4d8fe5', 'Compras': '#c46ad9', 'Suscripciones': '#8db8f0', 'Salud': '#ec6a64', 'Hogar y servicios': '#e9b949', 'Ocio': '#5fd3c9', 'Otros': '#9aa0a6' };
+
+function pintarGerencial(lista, total, P, proy, dm, d) {
+  var hoy = new Date(), dia = hoy.getDate(), quedan = Math.max(0, dm - dia);
+  // Estado
+  var ch = $('#hEstado'), txt, cls;
+  if (P && total > P) { cls = 'rj'; txt = 'Te pasaste por ' + corto(total - P); }
+  else if (P && proy > P * 1.02) { cls = 'am'; txt = 'Cuidado: cerrarías en ' + corto(proy); }
+  else { cls = 'ok'; txt = P ? 'Vas bien · te sobrarían ' + corto(P - proy) : 'Vas bien'; }
+  ch.className = 'estado-chip ' + cls; ch.lastChild.textContent = txt;
+
+  // Recomendaciones
+  var rec = [], ahorro = 0;
+  var presc = lista.filter(function (m) { return PRESC[catDe(m)]; }).sort(function (a, b) { return b.monto - a.monto; });
+  if (presc.length) {
+    var top = presc.slice(0, 3), sTop = top.reduce(function (s, m) { return s + m.monto; }, 0);
+    rec.push(['💸', 'Sin estas ' + top.length + ' compras habrías ahorrado <span class="v monto num">' + $f(sTop) + '</span>',
+      top.map(function (m) { return esc(m.comercio || 'Compra') + ' ' + $f(m.monto); }).join(' · ')]);
+  }
+  var porC = {}; lista.forEach(function (m) { var c = catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
+  var subs = porC['Suscripciones'] || 0;
+  if (subs) { rec.push(['🔁', 'Suscripciones: <span class="w monto num">' + $f(subs) + '</span> al mes = <span class="monto num">' + $f(subs * 12) + '</span> al año', 'Cancela las que no uses y ahorras eso completo.']); ahorro += subs * 0.5; }
+  var cs = Object.keys(porC).filter(function (c) { return PRESC[c] && c !== 'Suscripciones'; }).sort(function (a, b) { return porC[b] - porC[a]; });
+  if (cs[0] && total) {
+    var c0 = cs[0], pc = Math.round(porC[c0] / total * 100), r20 = porC[c0] * 0.2;
+    rec.push([emo(c0), esc(c0) + ' es el <b>' + pc + '%</b> de tu gasto. Bajarlo 20% = <span class="v monto num">' + $f(r20) + '</span>', 'Es la categoría prescindible donde más gastas.']);
+    ahorro += r20;
+  }
+  if (P && quedan > 0) {
+    var ritmo = d > 0.5 ? total / d : 0, maxDia = Math.max(0, P - total) / quedan;
+    if (proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="w monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
+    else { var sobra = P - proy; rec.push(['🏦', 'A este ritmo te sobrarán <span class="v monto num">' + $f(sobra) + '</span>', 'Guárdalo apenas termine el mes.']); ahorro += sobra; }
+  }
+  if (!rec.length) rec.push(['✨', 'Cuando tengas compras este mes verás aquí cuánto puedes ahorrar.', '']);
+  $('#ahTotal').textContent = $f(ahorro);
+  $('#recos').innerHTML = rec.map(function (r) { return '<div class="reco"><span class="e">' + r[0] + '</span><p>' + r[1] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</p></div>'; }).join('');
+
+  // Datos para gráficos
+  var diario = []; for (var i = 0; i < dm; i++) diario.push(0);
+  lista.forEach(function (m) { var k = new Date(m.fecha).getDate() - 1; if (k >= 0 && k < dm) diario[k] += m.monto; });
+  G3D.datos = { diario: diario, P: P, dm: dm, dia: dia, proy: proy };
+  ESF.set(Object.keys(porC).map(function (c) { return { c: c, v: porC[c] }; }));
+  var porCom = {}; lista.forEach(function (m) { var k = (m.comercio || 'Compra').replace(/^(MERPAGO|TUU|SUMUP|MP)\*/i, '').trim(); k = k.charAt(0).toUpperCase() + k.slice(1).toLowerCase(); if (!porCom[k]) porCom[k] = { v: 0, c: catDe(m) }; porCom[k].v += m.monto; });
+  ESF.sats(Object.keys(porCom).sort(function (a, b) { return porCom[b].v - porCom[a].v; }).slice(0, 7).map(function (k) { return { n: k.length > 12 ? k.slice(0, 11) + '…' : k, c: porCom[k].c }; }));
+}
+
+/* ---- Gráfico 3D de barras con perspectiva ---- */
+var G3D = (function () {
+  var box, cv, cx, W, H, dpr, yaw = -0.5, yawObj = -0.5, pitch = 0.42, drag = null, t0 = performance.now(), anim = 0, o = { datos: null };
+  function init() {
+    box = $('#g3d'); if (!box) return; cv = box.querySelector('canvas'); cx = cv.getContext('2d');
+    function rs() { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+    rs(); window.addEventListener('resize', rs);
+    box.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yawObj, h: null }; });
+    window.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (drag.h === null && Math.abs(dx) + Math.abs(dy) > 6) drag.h = Math.abs(dx) > Math.abs(dy); if (drag.h) yawObj = Math.max(-1.2, Math.min(1.2, drag.yaw + dx / 160)); });
+    window.addEventListener('pointerup', function () { drag = null; });
+    requestAnimationFrame(loop);
+  }
+  function proj(x, y, z) { // x 0..1, y 0..1 (alto), z 0..1 (fondo)
+    var X = (x - .5) * 2.2, Y = y * 1.15, Z = (z - .5) * .9;
+    var cs = Math.cos(yaw), sn = Math.sin(yaw), x1 = X * cs - Z * sn, z1 = X * sn + Z * cs;
+    var cp = Math.cos(pitch), sp = Math.sin(pitch), y1 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp;
+    var f = 2.6 / (2.6 + z2 + 1.2);
+    return [W / 2 + x1 * f * W * .42, H * .74 - y1 * f * H * .62, f];
+  }
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (!o.datos || document.hidden || box.offsetParent === null) return;
+    if (box.clientWidth !== W || box.clientHeight !== H) { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; anim = 0; }
+    if (!W) return;
+    var e = (t - t0) / 1000; if (!drag) yawObj += (Math.sin(e * .25) * .45 - .35 - yawObj) * .01;
+    yaw += (yawObj - yaw) * .12; anim = Math.min(1, anim + .02);
+    var D = o.datos, dm = D.dm, mx = Math.max.apply(null, D.diario.concat([D.P ? D.P / dm * 2 : 1])) || 1;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    // piso con malla
+    cx.lineWidth = 1;
+    for (var i = 0; i <= 10; i++) { var a = proj(i / 10, 0, 0), b = proj(i / 10, 0, 1); cx.strokeStyle = 'rgba(77,143,229,' + (.06 + .05 * (i % 5 === 0)) + ')'; cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); }
+    for (var j = 0; j <= 4; j++) { var a2 = proj(0, 0, j / 4), b2 = proj(1, 0, j / 4); cx.strokeStyle = 'rgba(77,143,229,.07)'; cx.beginPath(); cx.moveTo(a2[0], a2[1]); cx.lineTo(b2[0], b2[1]); cx.stroke(); }
+    // barras diarias (cubos)
+    var lim = D.P ? D.P / dm : Infinity, bw = .8 / dm, zf = .38, zb = .62;
+    var orden = []; for (var k = 0; k < dm; k++) orden.push(k);
+    orden.sort(function (p, q) { return proj((q + .5) / dm, 0, .5)[2] - proj((p + .5) / dm, 0, .5)[2]; });
+    orden.forEach(function (k) {
+      var v = D.diario[k], fut = k + 1 > D.dia; if (!v && !fut) v = 0;
+      var x0 = (k + .5) / dm - bw / 2, x1 = x0 + bw, h = fut ? .015 : Math.max(.01, v / mx * .9) * anim;
+      var over = v > lim, col = fut ? [255, 255, 255, .06] : over ? [233, 185, 73, 1] : [77, 143, 229, 1];
+      function q(pts, sh) { cx.beginPath(); pts.forEach(function (pp, i2) { var r = proj(pp[0], pp[1], pp[2]); i2 ? cx.lineTo(r[0], r[1]) : cx.moveTo(r[0], r[1]); }); cx.closePath(); cx.fillStyle = 'rgba(' + Math.round(col[0] * sh) + ',' + Math.round(col[1] * sh) + ',' + Math.round(col[2] * sh) + ',' + col[3] * (fut ? 1 : .92) + ')'; cx.fill(); }
+      q([[x0, 0, zf], [x1, 0, zf], [x1, h, zf], [x0, h, zf]], .8);
+      q(Math.sin(yaw) < 0 ? [[x1, 0, zf], [x1, 0, zb], [x1, h, zb], [x1, h, zf]] : [[x0, 0, zf], [x0, 0, zb], [x0, h, zb], [x0, h, zf]], .55);
+      q([[x0, h, zf], [x1, h, zf], [x1, h, zb], [x0, h, zb]], 1.15);
+      if (!fut && v && h > .05) { var top = proj((k + .5) / dm, h, .5); cx.fillStyle = over ? 'rgba(233,185,73,.25)' : 'rgba(77,143,229,.22)'; cx.beginPath(); cx.arc(top[0], top[1], 7 * top[2], 0, 7); cx.fill(); }
+    });
+    // líneas acumuladas en el plano del fondo (escala presupuesto)
+    if (D.P) {
+      var tope = Math.max(D.P, D.proy) * 1.05, yIdeal = function (dd) { return D.P * dd / dm / tope * .95; };
+      cx.setLineDash([4, 4]); cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = 1.4; cx.beginPath();
+      [0, dm].forEach(function (dd, i3) { var r = proj(dd / dm, yIdeal(dd), 1); i3 ? cx.lineTo(r[0], r[1]) : cx.moveTo(r[0], r[1]); }); cx.stroke(); cx.setLineDash([]);
+      var acc = 0, pts = [proj(0, 0, 1)];
+      for (var dd = 0; dd < D.dia; dd++) { acc += D.diario[dd]; pts.push(proj((dd + 1) / dm, acc / tope * .95 * anim, 1)); }
+      cx.strokeStyle = '#e9b949'; cx.lineWidth = 2.2; cx.shadowColor = 'rgba(233,185,73,.7)'; cx.shadowBlur = 10; cx.beginPath();
+      pts.forEach(function (r, i4) { i4 ? cx.lineTo(r[0], r[1]) : cx.moveTo(r[0], r[1]); }); cx.stroke(); cx.shadowBlur = 0;
+      var last = pts[pts.length - 1]; cx.fillStyle = '#e9b949'; cx.beginPath(); cx.arc(last[0], last[1], 3.5, 0, 7); cx.fill();
+      var pf = proj(1, D.P / tope * .95, 1); cx.fillStyle = 'rgba(255,255,255,.55)'; cx.font = '600 10px Inter,system-ui'; cx.textAlign = 'right';
+      if (!document.body.classList.contains('oculto')) cx.fillText('Presupuesto ' + corto(D.P), pf[0], pf[1] - 6);
+    }
+  }
+  o.init = init; return o;
+})();
+
+/* ---- Esfera 3D de burbujas por categoría ---- */
+var ESF = (function () {
+  var box, cv, cx, W, H, dpr, items = [], sats = [], tt = 0, rx = .3, ry = 0, vx = 0, vy = .004, drag = null, moved = 0, o = {};
+  function init() {
+    box = $('#esfera'); if (!box) return; cv = box.querySelector('canvas'); cx = cv.getContext('2d');
+    function rs() { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+    rs(); window.addEventListener('resize', rs);
+    box.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; moved = 0; box.setPointerCapture(e.pointerId); });
+    box.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy); vy = dx * .006; vx = dy * .006; ry += vy; rx += vx; drag.x = e.clientX; drag.y = e.clientY; });
+    box.addEventListener('pointerup', function (e) { var r = box.getBoundingClientRect(); if (moved < 8) tocar(e.clientX - r.left, e.clientY - r.top); drag = null; });
+    requestAnimationFrame(loop);
+  }
+  o.sats = function (arr) {
+    var n = arr.length;
+    sats = arr.map(function (a, i) { var y = n === 1 ? 0 : (1 - (i / (n - 1)) * 2) * .8, r = Math.sqrt(1 - y * y), th = i * 2.39996 + 1.2; return { sat: 1, c: a.c, n: a.n, x: Math.cos(th) * r * 1.22, y: y * 1.05, z: Math.sin(th) * r * 1.22 }; });
+  };
+  o.set = function (arr) {
+    var tot = arr.reduce(function (s, a) { return s + a.v; }, 0) || 1, n = arr.length;
+    arr.sort(function (a, b) { return b.v - a.v; });
+    items = arr.map(function (a, i) { var y = n === 1 ? 0 : 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.39996; return { c: a.c, v: a.v, p: a.v / tot, x: Math.cos(th) * r, y: y, z: Math.sin(th) * r }; });
+  };
+  var vis = [];
+  function loop() {
+    requestAnimationFrame(loop);
+    if (document.hidden || box.offsetParent === null) return;
+    if (box.clientWidth !== W || box.clientHeight !== H) { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+    if (!W) return;
+    tt += .016;
+    if (!drag) { vx *= .95; vy = vy * .97 + .0035 * .03; rx += vx; ry += vy; }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    var R = Math.min(W * .36, H * .4), cxm = W / 2, cym = H / 2;
+    var g = cx.createRadialGradient(cxm, cym, 0, cxm, cym, R * 1.5); g.addColorStop(0, 'rgba(77,143,229,.12)'); g.addColorStop(1, 'rgba(77,143,229,0)'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // malla ondulada 3D (fondo)
+    var NX = 22, NZ = 12, cR = Math.cos(ry * .35), sR = Math.sin(ry * .35);
+    function mp(ix, iz) {
+      var X = (ix / NX - .5) * 4.2, Z = (iz / NZ) * 2.2 - .4, Y = .55 + Math.sin(X * 1.3 + tt * .9) * .12 + Math.cos(Z * 2.1 + tt * .6) * .1;
+      var x = X * cR - Z * sR, z = X * sR + Z * cR, f = 2.2 / (2.2 + z + .6);
+      return [cxm + x * R * f * 1.2, cym + R * .55 + (Y * .6 - z * .7) * R * f, f];
+    }
+    cx.lineWidth = 1;
+    for (var iz = 0; iz <= NZ; iz++) { cx.strokeStyle = 'rgba(77,143,229,' + (.08 + .18 * (1 - iz / NZ)) + ')'; cx.beginPath(); for (var ix = 0; ix <= NX; ix++) { var q = mp(ix, iz); ix ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); } cx.stroke(); }
+    for (var ix2 = 0; ix2 <= NX; ix2 += 2) { cx.strokeStyle = 'rgba(77,143,229,.1)'; cx.beginPath(); for (var iz2 = 0; iz2 <= NZ; iz2++) { var q2 = mp(ix2, iz2); iz2 ? cx.lineTo(q2[0], q2[1]) : cx.moveTo(q2[0], q2[1]); } cx.stroke(); }
+    if (!items.length) { cx.fillStyle = 'rgba(235,237,239,.4)'; cx.font = '500 13px Inter,system-ui'; cx.textAlign = 'center'; cx.fillText('Aún no hay gastos este mes', cxm, cym); return; }
+    var cX = Math.cos(rx), sX = Math.sin(rx), cY = Math.cos(ry), sY = Math.sin(ry);
+    var todos = items.concat(sats);
+    vis = todos.map(function (it) {
+      var x = it.x * cY + it.z * sY, z = -it.x * sY + it.z * cY, y = it.y * cX - z * sX; z = it.y * sX + z * cX;
+      var f = 3 / (3 + z), rr = it.sat ? 12 * f : (12 + Math.sqrt(it.p) * 40) * f;
+      return { it: it, sx: cxm + x * R * f, sy: cym + y * R * f, r: rr, z: z, f: f };
+    }).sort(function (a, b) { return b.z - a.z; });
+    var oc = document.body.classList.contains('oculto');
+    vis.forEach(function (b) {
+      var a = .55 + .45 * (1 - (b.z + 1) / 2);
+      if (b.it.sat) {
+        cx.globalAlpha = a * .9; cx.fillStyle = 'rgba(20,28,40,.9)'; cx.strokeStyle = 'rgba(141,184,240,.35)'; cx.lineWidth = 1;
+        cx.beginPath(); cx.arc(b.sx, b.sy, b.r, 0, 7); cx.fill(); cx.stroke();
+        cx.textAlign = 'center'; cx.font = Math.round(b.r * .95) + 'px system-ui'; cx.fillStyle = '#fff'; cx.fillText(emo(b.it.c), b.sx, b.sy + b.r * .33);
+        cx.font = '500 ' + Math.round(8 + 2 * b.f) + 'px Inter,system-ui'; cx.fillStyle = 'rgba(235,237,239,.55)'; cx.fillText(b.it.n, b.sx, b.sy + b.r + 11);
+        cx.globalAlpha = 1; return;
+      }
+      var col = COL_CAT[b.it.c] || '#9aa0a6';
+      cx.globalAlpha = a;
+      var gr = cx.createRadialGradient(b.sx - b.r * .35, b.sy - b.r * .4, b.r * .1, b.sx, b.sy, b.r);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(.25, col); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+      cx.shadowColor = col; cx.shadowBlur = 18 * b.f; cx.fillStyle = gr; cx.beginPath(); cx.arc(b.sx, b.sy, b.r, 0, 7); cx.fill(); cx.shadowBlur = 0;
+      cx.textAlign = 'center'; cx.fillStyle = '#0b0b0b';
+      if (b.r > 24) {
+        var nm = b.it.c.split(' ')[0].toUpperCase(), fs = Math.max(8, Math.min(12, b.r * .22));
+        cx.font = '800 ' + fs + 'px Inter,system-ui'; while (cx.measureText(nm).width > b.r * 1.7 && fs > 7) { fs -= .5; cx.font = '800 ' + fs + 'px Inter,system-ui'; }
+        cx.fillText(nm, b.sx, b.sy - 2);
+        cx.fillStyle = 'rgba(0,0,0,.55)'; var tw = Math.max(34, b.r * 1.3), th = 13 + b.r * .05; cx.beginPath(); cx.roundRect ? cx.roundRect(b.sx - tw / 2, b.sy + 4, tw, th, 6) : cx.rect(b.sx - tw / 2, b.sy + 4, tw, th); cx.fill();
+        cx.fillStyle = '#fff'; cx.font = '700 ' + Math.max(8, Math.min(11, b.r * .2)) + 'px Inter,system-ui'; cx.fillText(oc ? '••••' : corto(b.it.v), b.sx, b.sy + 4 + th * .72);
+      } else { cx.font = Math.round(b.r) + 'px system-ui'; cx.fillText(emo(b.it.c), b.sx, b.sy + b.r * .35); }
+      cx.globalAlpha = 1;
+    });
+  }
+  function tocar(x, y) {
+    for (var i = vis.length - 1; i >= 0; i--) { var b = vis[i]; if (b.it.sat) { if (Math.hypot(x - b.sx, y - b.sy) < b.r + 6) { abrirCat(b.it.c); return; } continue; } if (Math.hypot(x - b.sx, y - b.sy) < b.r) { abrirCat(b.it.c); return; } }
+  }
+  o.init = init; return o;
+})();
+function abrirCat(c) {
+  catAbiertas[c] = true; pintar();
+  var w = document.querySelector('.catw[data-cat="' + c.replace(/"/g, '') + '"]');
+  if (w) { var d = w.closest('details'); if (d) d.open = true; w.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
 /* ---------- Pintar ---------- */
 function pintar() {
   var hoy = new Date(), k = hoy.getFullYear() * 12 + hoy.getMonth();
@@ -558,6 +795,7 @@ function pintar() {
   $('#catMas').hidden = cs.length <= 4;
 
   $('#ultimos').innerHTML = lista.slice().sort(ordF).slice(0, 5).map(filaMov).join('') || '<div class="vacio">Tus compras aparecerán aquí</div>';
+  pintarGerencial(lista, total, P, proy, dm, d);
   pintarMovs(); pintarAjustes(); pintarConectar();
 }
 function ordF(a, b) { return new Date(b.fecha) - new Date(a.fecha); }
@@ -720,6 +958,7 @@ $('#btnImp').onclick = function () { importarLista(leerLista($('#inImp').value))
 
 /* ---------- Arranque ---------- */
 ponerOjo(ls('gastos_ojo') === '1');
+G3D.init(); ESF.init();
 if (/android/i.test(navigator.userAgent)) { $('#cardAP').hidden = true; $('#cardAnd').hidden = false; }
 /* Link con compras: #imp=<base64url>. El fragmento (#) nunca sale del celular. */
 var impLink = '';
@@ -731,7 +970,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611291451';
+var VERSION = '202611291728';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
