@@ -80,6 +80,13 @@ input,select{font:inherit;color:var(--tx)}
 /* Categorías */
 .apilada{display:flex;height:8px;border-radius:99px;overflow:hidden;gap:2px;margin-bottom:12px}
 .apilada i{display:block;height:100%}
+.catw .cat{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.catw .cat .chev{width:14px;height:14px;color:var(--mut2);transition:transform .25s;margin-left:6px;vertical-align:middle}
+.catw.abierta .cat .chev{transform:rotate(180deg)}
+.catDet{display:none;padding:0 0 8px 40px}
+.catw.abierta .catDet{display:block;animation:aparece .25s ease}
+.catDet .mov{padding:8px 0;grid-template-columns:1fr auto}
+@keyframes aparece{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .cat{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .cat:first-of-type{border-top:0}
 .cat .e{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:rgba(255,255,255,.05)}
@@ -506,6 +513,12 @@ function filaMov(m) {
     '</span><span class="s">' + (ICO_SRC[m.origen] || '') + esc(hora(m.fecha)) + ' · ' + esc(c) + (m.tarjeta ? ' · ' + esc(m.tarjeta) : '') + '</span></span><span class="m monto num">' + $f(m.monto) + '</span></button>';
 }
 
+var catAbiertas = {};
+function filaMovCat(m) {
+  var d = new Date(m.fecha);
+  return '<button class="mov" data-mov="' + m.id + '"><span style="min-width:0"><span class="n" style="display:block">' + esc(m.comercio || 'Compra') +
+    '</span><span class="s">' + d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3) + ' · ' + esc(hora(m.fecha)) + '</span></span><span class="m monto num">' + $f(m.monto) + '</span></button>';
+}
 /* ---------- Pintar ---------- */
 function pintar() {
   var hoy = new Date(), k = hoy.getFullYear() * 12 + hoy.getMonth();
@@ -536,8 +549,9 @@ function pintar() {
   var max = porC[cs[0]] || 1;
   $('#catBarra').innerHTML = cs.map(function (c, i) { return '<i style="flex:' + porC[c] + ';background:rgba(77,143,229,' + Math.max(0.18, 1 - i * 0.14).toFixed(2) + ')"></i>'; }).join('') || '<i style="flex:1;background:rgba(255,255,255,.06)"></i>';
   function filaC(c) {
-    var n = lista.filter(function (m) { return catDe(m) === c; }).length;
-    return '<div class="cat"><span class="e">' + emo(c) + '</span><span><span class="n">' + esc(c) + '</span><span class="s"> · ' + n + '</span><div class="mini"><i style="width:' + (porC[c] / max * 100) + '%"></i></div></span><span class="m monto num">' + $f(porC[c]) + '<small>' + (total ? Math.round(porC[c] / total * 100) : 0) + '%</small></span></div>';
+    var ms = lista.filter(function (m) { return catDe(m) === c; }).sort(ordF), n = ms.length;
+    return '<div class="catw' + (catAbiertas[c] ? ' abierta' : '') + '" data-cat="' + esc(c) + '"><div class="cat" data-cat-tog><span class="e">' + emo(c) + '</span><span><span class="n">' + esc(c) + '</span><span class="s"> · ' + n + '</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg><div class="mini"><i style="width:' + (porC[c] / max * 100) + '%"></i></div></span><span class="m monto num">' + $f(porC[c]) + '<small>' + (total ? Math.round(porC[c] / total * 100) : 0) + '%</small></span></div>' +
+      '<div class="catDet">' + ms.map(filaMovCat).join('') + '</div></div>';
   }
   $('#catTop').innerHTML = cs.slice(0, 4).map(filaC).join('') || '<div class="vacio">Aún no hay gastos este mes</div>';
   $('#catResto').innerHTML = cs.slice(4).map(filaC).join('');
@@ -664,6 +678,7 @@ document.addEventListener('click', function (e) {
   else if ((b = t.closest('[data-pop]'))) $('#' + b.dataset.pop).classList.toggle('on');
   else if ((b = t.closest('[data-mes]'))) { mesSel = +b.dataset.mes; pintarMovs(); }
   else if ((b = t.closest('[data-pres]'))) guardarPres(+b.dataset.pres);
+  else if ((b = t.closest('[data-cat-tog]'))) { var w = b.parentNode, c = w.dataset.cat; catAbiertas[c] = !catAbiertas[c]; w.classList.toggle('abierta', !!catAbiertas[c]); }
   else if ((b = t.closest('[data-copiar]'))) copiar($('#' + b.dataset.copiar).textContent);
   else if ((b = t.closest('[data-copiar-txt]'))) copiar(b.dataset.copiarTxt);
   else if ((b = t.closest('[data-borra-regla]'))) { var p = b.dataset.borraRegla; DB.borrarRegla(p).then(function () { delete reglas[p]; pintar(); }); }
@@ -716,7 +731,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611282128';
+var VERSION = '202611291451';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
