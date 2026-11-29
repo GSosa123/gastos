@@ -68,6 +68,7 @@ input,select{font:inherit;color:var(--tx)}
 .kpi{padding:10px 10px 9px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
 .kpi b{display:block;font-size:16px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi .lbl{font-size:11px}
+.fin{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(79,195,145,.12),rgba(79,195,145,.03));border:1px solid rgba(79,195,145,.25)}.fin .l{font-size:12px;color:var(--mut)}.fin .l small{display:block;font-size:11px;color:var(--mut2);margin-top:1px}.fin b{font-size:20px;font-weight:800;color:var(--up);white-space:nowrap}.fin.neg{background:linear-gradient(90deg,rgba(236,106,100,.14),rgba(236,106,100,.03));border-color:rgba(236,106,100,.3)}.fin.neg b{color:var(--dn)}.fin.vacio{background:rgba(255,255,255,.035);border:1px dashed var(--line2)}.fin.vacio .l{color:var(--acc)}
 .kpi .lbl::after{content:"›";float:right;opacity:.45;font-size:13px;line-height:11px}
 .tk{cursor:pointer;transition:transform .15s,background .2s}.tk:active{transform:scale(.97)}
 .de.tk::after{content:" ✎";font-size:12px;opacity:.5}
@@ -272,6 +273,7 @@ body.sin-sesion #barra{display:none}
         <div class="kpi tk" data-kpi="proy"><div class="lbl">Proyección</div><b class="monto num" id="kProy">$0</b></div>
         <div class="kpi tk" data-kpi="dia"><div class="lbl">Por día</div><b class="monto num" id="kDia">$0</b></div>
       </div>
+      <div class="fin tk" data-kpi="ing" id="hFin"></div>
       <div class="g3h"><span>Evolución del mes</span><span id="g3Ref"></span></div><div class="g3d" id="g3d"><canvas></canvas></div><div class="ley3d"><span><b style="background:var(--acc)"></b>Acumulado</span><span><b style="background:rgba(255,255,255,.5)"></b>Proyección</span><span><b style="background:rgba(77,143,229,.35)"></b>Gasto del día</span><span><b style="background:var(--dn)"></b>Día alto</span></div>
       <div id="hAviso"></div>
       <button class="nota-i" data-pop="pop1"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Cómo se calcula</button>
@@ -366,6 +368,8 @@ body.sin-sesion #barra{display:none}
       <div class="lbl" style="margin-bottom:8px">Presupuesto mensual</div>
       <input class="campo grande num" id="inPres" inputmode="numeric">
       <div class="chips" style="margin-top:10px" id="presRap"></div>
+      <div class="lbl" style="margin:16px 0 8px">Sueldo mensual (solo lo ves tú)</div>
+      <input class="campo grande num" id="inIng" inputmode="numeric" placeholder="$0">
     </article>
     <article class="card">
       <div class="fila"><div><div class="n">Ocultar montos al abrir</div><div class="s">Igual que tocar 👁️</div></div><button class="sw" id="swOjo"></button></div>
@@ -470,6 +474,7 @@ function demoDB() {
     editar: function (id, c) { lista.forEach(function (m) { if (m.id === id) Object.assign(m, c); }); return Promise.resolve(); },
     borrar: function (id) { lista = lista.filter(function (m) { return m.id !== id; }); return Promise.resolve(); },
     presupuesto: function (v) { perfil.presupuesto = v; return Promise.resolve(); },
+    ingreso: function (v) { perfil.ingreso = v; return Promise.resolve(); },
     regla: function (p, c) { reglas[p] = c; return Promise.resolve(); },
     borrarRegla: function (p) { delete reglas[p]; return Promise.resolve(); },
     token: function () { return Promise.resolve(perfil.token); },
@@ -505,6 +510,7 @@ function realDB() {
     editar: function (id, c) { return sb.from('movimientos').update(c).eq('id', id).then(ok); },
     borrar: function (id) { return sb.from('movimientos').delete().eq('id', id).then(ok); },
     presupuesto: function (v) { return sb.from('perfiles').update({ presupuesto: v }).eq('user_id', usuario.id).then(ok); },
+    ingreso: function (v) { return sb.from('perfiles').update({ ingreso: v }).eq('user_id', usuario.id).then(ok); },
     regla: function (p, c) { return sb.from('reglas').upsert({ patron: p, categoria: c }).then(ok); },
     borrarRegla: function (p) { return sb.from('reglas').delete().eq('patron', p).then(ok); },
     token: function () { return sb.rpc('regenerar_token').then(ok); },
@@ -601,6 +607,8 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
     if (proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="wr monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
     else { var sobra = P - proy; rec.push(['🏦', 'A este ritmo te sobrarán <span class="v monto num">' + $f(sobra) + '</span>', 'Guárdalo apenas termine el mes.']); ahorro += sobra; }
   }
+  var I = +perfil.ingreso || 0;
+  if (I) { var finM = I - Math.max(proy, total); rec.unshift(['💰', finM >= 0 ? 'Terminarías el mes con <span class="v monto num">' + $f(finM) + '</span> de tu sueldo' : 'Este mes gastarías <span class="wr monto num">' + $f(-finM) + '</span> más de lo que ganas', finM >= 0 ? 'Es el ' + Math.round(finM / I * 100) + '% de lo que ganas. Apártalo apenas te paguen.' : 'Revisa las compras de abajo para recortar.']); }
   if (!rec.length) rec.push(['✨', 'Cuando tengas compras este mes verás aquí cuánto puedes ahorrar.', '']);
   $('#ahTotal').textContent = $f(ahorro);
   $('#recos').innerHTML = rec.map(function (r) { return '<div class="reco"><span class="e">' + r[0] + '</span><p>' + r[1] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</p></div>'; }).join('');
@@ -809,7 +817,11 @@ function pintar() {
   $('#kDisp').textContent = $f(disp); $('#kDisp').className = 'monto num ' + (disp < 0 ? 'dn' : 'up');
   $('#kProy').textContent = $f(proy); $('#kProy').className = 'monto num ' + (proy > P ? 'am' : '');
   $('#kDia').textContent = $f(Math.max(0, disp) / rest);
-  RES = { lista: lista, total: total, P: P, proy: proy, dm: dm, d: d, dia: hoy.getDate(), disp: disp, rest: rest };
+  var I = +perfil.ingreso || 0;
+  RES = { lista: lista, total: total, P: P, proy: proy, dm: dm, d: d, dia: hoy.getDate(), disp: disp, rest: rest, I: I };
+  var fin = $('#hFin');
+  if (I) { var t = I - Math.max(proy, total); fin.className = 'fin tk' + (t < 0 ? ' neg' : ''); fin.innerHTML = '<span class="l">Terminarías el mes con<small>sueldo menos gastos proyectados ›</small></span><b class="monto num">' + $f(t) + '</b>'; }
+  else { fin.className = 'fin tk vacio'; fin.innerHTML = '<span class="l">＋ Agrega tu sueldo para ver con cuánto terminas el mes</span>'; }
   var hero = $('#hero'); hero.classList.remove('ambar', 'rojo');
   var av = '';
   if (P && total > P) { hero.classList.add('rojo'); av = '<div class="aviso rojo"><span class="e">⛔</span><span>Superaste tu presupuesto por <b class="monto num">' + $f(total - P) + '</b>.</span></div>'; }
@@ -855,6 +867,7 @@ function pintarMovs() {
 function pintarAjustes() {
   $('#ajMail').textContent = usuario ? usuario.email : '';
   var inp = $('#inPres'); if (document.activeElement !== inp) inp.value = $f(perfil.presupuesto);
+  var ii = $('#inIng'); if (document.activeElement !== ii) ii.value = +perfil.ingreso ? $f(perfil.ingreso) : '';
   $('#presRap').innerHTML = [400000, 600000, 800000, 1000000, 1500000].map(function (v) { return '<button class="chip' + (+perfil.presupuesto === v ? ' on' : '') + '" data-pres="' + v + '">' + (v >= 1e6 ? '$' + String(v / 1e6).replace('.', ',') + (v === 1e6 ? ' millón' : ' millones') : '$' + v / 1000 + ' mil') + '</button>'; }).join('');
   $('#swOjo').classList.toggle('on', ls('gastos_ojo') === '1');
   $('#swFondo').classList.toggle('on', (ls('gastos_fondo') || 'azul') !== 'apagado');
@@ -925,6 +938,13 @@ function hojaKpi(tipo) {
       (r.P && quedan > 0 ? fila('Para no pasarte', 'máx. ' + M(maxDia) + ' al día') : '') + '</div>' +
       '<div class="g"><button class="btn sec" id="kPres">Cambiar presupuesto</button>' + btnAct + '</div>');
     $('#kPres').onclick = function () { hojaKpi('pres'); };
+  } else if (tipo === 'ing') {
+    var fh = r.I - r.total, fm = r.I - Math.max(r.proy, r.total), pctA = r.I ? Math.round(fm / r.I * 100) : 0;
+    abrirHoja('<h3>Con cuánto terminas</h3>' + (r.I ? '<div class="hbig ' + (fm < 0 ? 'dn' : 'up') + '">' + M(fm) + '</div><div class="hsub">a fin de mes, si sigues a este ritmo · ahorras el ' + pctA + '% de tu sueldo</div>' +
+      '<div class="dl">' + fila('Sueldo', M(r.I)) + fila('Gastado hasta hoy', M(r.total)) + fila('Te queda hoy', '<span class="' + (fh < 0 ? 'dn' : 'up') + '">' + M(fh) + '</span>') + fila('Gasto proyectado del mes', M(Math.max(r.proy, r.total))) + fila('Terminarías con', '<span class="' + (fm < 0 ? 'dn' : 'up') + '">' + M(fm) + '</span>') + '</div>' : '<div class="hsub">Escribe tu sueldo líquido mensual. Solo lo ves tú.</div>') +
+      '<div class="lbl" style="margin:6px 0 6px">Sueldo mensual</div><div class="g"><input class="campo grande num" id="kIn" inputmode="numeric" placeholder="$0" value="' + (r.I ? $f(r.I) : '') + '"><button class="btn" id="kOk">Guardar</button>' + btnAct + '</div>');
+    $('#kIn').oninput = function () { var v = this.value.replace(/\D/g, ''); this.value = v ? $f(+v) : ''; };
+    $('#kOk').onclick = function () { var v = +$('#kIn').value.replace(/\D/g, ''); if (!v) return $('#kIn').focus(); guardarIng(v); setTimeout(function () { hojaKpi('ing'); }, 500); };
   } else { // pres, disp, dia → ver y cambiar presupuesto
     var tit = { pres: 'Presupuesto del mes', disp: 'Disponible', dia: 'Puedes gastar por día' }[tipo];
     var big2 = tipo === 'disp' ? r.disp : tipo === 'dia' ? Math.max(0, r.disp) / r.rest : r.P;
@@ -1010,6 +1030,9 @@ function copiar(txt) {
   });
 }
 function guardarPres(v) { if (!v) return; DB.presupuesto(v).then(function () { perfil.presupuesto = v; pintar(); toast('Presupuesto: ' + $f(v)); }); }
+function guardarIng(v) { DB.ingreso(v).then(function () { perfil.ingreso = v; pintar(); toast('Sueldo guardado'); }, function () { toast('Falta activar el sueldo (te mando un paso)'); }); }
+$('#inIng').addEventListener('input', function () { var v = this.value.replace(/\D/g, ''); this.value = v ? $f(+v) : ''; });
+$('#inIng').addEventListener('change', function () { guardarIng(+this.value.replace(/\D/g, '')); });
 $('#inPres').addEventListener('input', function () { var v = this.value.replace(/\D/g, ''); this.value = v ? $f(+v) : ''; });
 $('#inPres').addEventListener('change', function () { guardarPres(+this.value.replace(/\D/g, '')); });
 $('#q').addEventListener('input', pintarMovs);
