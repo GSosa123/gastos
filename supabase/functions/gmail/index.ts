@@ -4,8 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const G_ID = Deno.env.get("GOOGLE_CLIENT_ID")!;
-const G_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET")!;
+const G_ID = (Deno.env.get("GOOGLE_CLIENT_ID") || "").trim();
+const G_SECRET = (Deno.env.get("GOOGLE_CLIENT_SECRET") || "").trim();
 const CRON = Deno.env.get("CRON_SECRET") || "";
 const APP = "https://gsosa123.github.io/gastos/";
 const VOLVER = SB_URL + "/functions/v1/gmail?a=volver";
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
       const { data: p, error: e1 } = await sb.from("perfiles").select("user_id").eq("token", estado).maybeSingle();
       if (!p) return ir("sinperfil", e1?.message || "");
       const tk = await token({ grant_type: "authorization_code", code, redirect_uri: VOLVER });
-      if (!tk.access_token) return ir("google", JSON.stringify(tk));
+      if (!tk.access_token) return ir(tk.error === "invalid_grant" ? "google" : "g_" + String(tk.error || "x").replace(/\W/g, ""), JSON.stringify(tk));
       if (!tk.refresh_token) return ir("sinllave", tk.scope || "");
       const yo = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: "Bearer " + tk.access_token } })).json();
       if (!yo.emailAddress) console.log("perfil gmail:", JSON.stringify(yo));
