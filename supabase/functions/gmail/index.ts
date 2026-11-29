@@ -37,11 +37,11 @@ function texto(p: any): string {
 // aunque alguien leyera la base de datos, no podría usarla.
 const LLAVE = crypto.subtle.digest("SHA-256", new TextEncoder().encode("gastos:" + (Deno.env.get("TOKEN_KEY") || Deno.env.get("GOOGLE_CLIENT_SECRET") || "")))
   .then((h) => crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]));
-const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const b64e = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 async function cifrar(t: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await LLAVE, new TextEncoder().encode(t)));
-  return "v1:" + b64(iv) + ":" + b64(c);
+  return "v1:" + b64e(iv) + ":" + b64e(c);
 }
 async function descifrar(t: string) {
   if (!t.startsWith("v1:")) return t; // guardada antes del cifrado
@@ -97,16 +97,23 @@ async function sincronizar(con: any) {
 Deno.serve(async (req) => {
   const u = new URL(req.url), a = u.searchParams.get("a");
   if (a === "volver") {
-    const code = u.searchParams.get("code"), estado = u.searchParams.get("state") || "";
-    if (!code) return Response.redirect(APP + "#2", 302);
-    const { data: p } = await sb.from("perfiles").select("user_id").eq("token", estado).single();
-    if (!p) return Response.redirect(APP + "#2", 302);
-    const tk = await token({ grant_type: "authorization_code", code, redirect_uri: VOLVER });
-    if (!tk.refresh_token) return Response.redirect(APP + "#2", 302);
-    const yo = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: "Bearer " + tk.access_token } })).json();
-    await sb.from("gmail_conexiones").upsert({ user_id: p.user_id, refresh_token: await cifrar(tk.refresh_token), email: yo.emailAddress || "", estado: "ok", ultimo: null });
-    sincronizar({ user_id: p.user_id, refresh_token: tk.refresh_token, ultimo: null, creado: new Date().toISOString() }).catch(() => {});
-    return Response.redirect(APP + "#2", 302);
+    // Vuelve a la app con el resultado (?g=ok o el motivo), para que la app lo muestre y no quede en silencio.
+    const ir = (g: string, extra = "") => { console.log("volver:", g, extra); return Response.redirect(APP + "?g=" + g + "#2", 302); };
+    try {
+      const code = u.searchParams.get("code"), estado = u.searchParams.get("state") || "";
+      if (!code) return ir("cancelado", u.searchParams.get("error") || "");
+      const { data: p, error: e1 } = await sb.from("perfiles").select("user_id").eq("token", estado).maybeSingle();
+      if (!p) return ir("sinperfil", e1?.message || "");
+      const tk = await token({ grant_type: "authorization_code", code, redirect_uri: VOLVER });
+      if (!tk.access_token) return ir("google", JSON.stringify(tk));
+      if (!tk.refresh_token) return ir("sinllave", tk.scope || "");
+      const yo = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: "Bearer " + tk.access_token } })).json();
+      if (!yo.emailAddress) console.log("perfil gmail:", JSON.stringify(yo));
+      const { error: e2 } = await sb.from("gmail_conexiones").upsert({ user_id: p.user_id, refresh_token: await cifrar(tk.refresh_token), email: yo.emailAddress || "", estado: "ok", ultimo: null });
+      if (e2) return ir("guardar", e2.message);
+      sincronizar({ user_id: p.user_id, refresh_token: tk.refresh_token, ultimo: null, creado: new Date().toISOString() }).catch((e) => console.log("sync:", String(e)));
+      return ir("ok");
+    } catch (e) { return ir("error", String(e)); }
   }
   if (a === "sync") {
     if (CRON && req.headers.get("x-cron") !== CRON) return new Response("no", { status: 401 });

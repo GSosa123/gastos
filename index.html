@@ -1167,6 +1167,10 @@ function pintarGoogle() {
   $('#btnOtras').style.display = 'flex';
   if (!$('#otrasVias').dataset.abierto) $('#otrasVias').classList.add('plegado');
 }
+var G_MSG = { ok: '✓ Correo conectado. Desde ahora tus compras nuevas llegan solas.', cancelado: 'No se conectó: no diste el permiso en Google.', sinperfil: 'No se pudo conectar (sesión). Vuelve a intentarlo.', google: 'Google rechazó la conexión. Ya lo estamos revisando.', sinllave: 'Google no entregó el permiso. Quita "Gastos" en myaccount.google.com/permissions y vuelve a conectar.', guardar: 'No se pudo guardar la conexión. Ya lo estamos revisando.', error: 'Algo falló al conectar. Ya lo estamos revisando.' };
+function avisoGoogle() { if (!gRes) return; irTab(2); toast(G_MSG[gRes] || G_MSG.error); var e = $('#estG'); if (e && gRes !== 'ok') e.lastChild.textContent = G_MSG[gRes] || G_MSG.error; gRes = null; }
+// Al volver de Google (iPhone a veces no recarga la app), revisa de nuevo si quedó conectado
+document.addEventListener('visibilitychange', function () { if (!document.hidden && usuario && CFG.google) DB.gmail().then(function (g) { var antes = !!gmailCon; gmailCon = g; pintarGoogle(); if (g && !antes) toast(G_MSG.ok); }); });
 $('#btnOtras').onclick = function () { var o = $('#otrasVias'); o.dataset.abierto = '1'; o.classList.toggle('plegado'); };
 $('#btnGoogle').onclick = function () {
   if (gmailCon && gmailCon.estado !== 'reconectar') { DB.gmailFuera().then(function () { gmailCon = null; pintarGoogle(); toast('Desconectado'); }); return; }
@@ -1236,8 +1240,10 @@ if (/^#imp=/.test(location.hash)) {
 }
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
+var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
+if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611291850';
+var VERSION = '202611291900';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
@@ -1245,7 +1251,7 @@ DB.iniciar().then(function (ok) {
   if (!ok) return mostrarLogin();
   document.body.classList.remove('sin-sesion'); $('#app').hidden = false;
   if (DEMO) $('#tagDemo').hidden = false;
-  return DB.cargar().then(function () { pintar(); irTab(tabIni); bienvenida(); DB.gmail().then(function (g) { gmailCon = g; pintarGoogle(); }); if (impLink) { irTab(1); importarLista(leerLista(impLink)); } scriptCorreo().then(function (t) { scriptTxt = t; }); });
+  return DB.cargar().then(function () { pintar(); irTab(tabIni); bienvenida(); DB.gmail().then(function (g) { gmailCon = g; pintarGoogle(); avisoGoogle(); }); if (impLink) { irTab(1); importarLista(leerLista(impLink)); } scriptCorreo().then(function (t) { scriptTxt = t; }); });
 }).catch(function (e) { console.error(e); toast('Sin conexión'); });
 })();
 </script>
