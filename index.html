@@ -199,10 +199,10 @@ body.sin-sesion #barra{display:none}
 .estado-chip.am{color:var(--warn);background:var(--warn-bg);border-color:rgba(233,185,73,.25)}
 .estado-chip.rj{color:var(--dn);background:var(--dn-bg);border-color:rgba(236,106,100,.28)}
 @keyframes latido{50%{opacity:.35}}
-.g3d{position:relative;margin:14px -18px 0;height:190px;touch-action:pan-y}
+.g3d{position:relative;margin:8px -18px 0;height:210px;touch-action:pan-y}
 .g3d canvas{width:100%;height:100%;display:block}
-.g3d .ley3d{position:absolute;left:18px;right:18px;bottom:2px;display:flex;gap:14px;font-size:11px;color:var(--mut2)}
-.g3d .ley3d b{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.ley3d{margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mut2)}
+.ley3d b{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .esfera{position:relative;height:300px;margin:0 -18px;touch-action:none;cursor:grab}
 .esfera canvas{width:100%;height:100%;display:block}
 .h2 small{font-weight:500;color:var(--mut2);font-size:12px}
@@ -214,7 +214,7 @@ body.sin-sesion #barra{display:none}
 .reco p{font-size:14px;line-height:1.4}
 .reco small{display:block;font-size:12.5px;color:var(--mut2);margin-top:2px}
 .reco .v{color:var(--up);font-weight:700}
-.reco .w{color:var(--warn);font-weight:700}
+.reco .wr{color:var(--warn);font-weight:700}
 
 .oculto .monto{filter:blur(9px);opacity:.75;transition:filter .25s}
 .monto{transition:filter .25s}
@@ -265,7 +265,7 @@ body.sin-sesion #barra{display:none}
         <div class="kpi"><div class="lbl">Proyección</div><b class="monto num" id="kProy">$0</b></div>
         <div class="kpi"><div class="lbl">Por día</div><b class="monto num" id="kDia">$0</b></div>
       </div>
-      <div class="g3d" id="g3d"><canvas></canvas><div class="ley3d"><span><b style="background:var(--acc)"></b>Gasto diario</span><span><b style="background:#fff"></b>Ritmo ideal</span><span><b style="background:var(--warn)"></b>Tu acumulado</span></div></div>
+      <div class="g3d" id="g3d"><canvas></canvas></div><div class="ley3d"><span><b style="background:var(--acc)"></b>Gasto diario</span><span><b style="background:var(--dn)"></b>Día sobre tu límite</span><span><b style="background:#fff"></b>Ideal</span><span><b style="background:var(--warn)"></b>Tu acumulado</span></div>
       <div id="hAviso"></div>
       <button class="nota-i" data-pop="pop1"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Cómo se calcula</button>
       <p class="pop" id="pop1">La proyección extiende tu ritmo diario actual hasta fin de mes. La línea blanca marca dónde deberías ir hoy para cerrar justo en el presupuesto; la zona rayada es lo proyectado. "Por día" es lo que puedes gastar cada día restante.</p>
@@ -582,7 +582,7 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
   }
   var porC = {}; lista.forEach(function (m) { var c = catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
   var subs = porC['Suscripciones'] || 0;
-  if (subs) { rec.push(['🔁', 'Suscripciones: <span class="w monto num">' + $f(subs) + '</span> al mes = <span class="monto num">' + $f(subs * 12) + '</span> al año', 'Cancela las que no uses y ahorras eso completo.']); ahorro += subs * 0.5; }
+  if (subs) { rec.push(['🔁', 'Suscripciones: <span class="wr monto num">' + $f(subs) + '</span> al mes = <span class="monto num">' + $f(subs * 12) + '</span> al año', 'Cancela las que no uses y ahorras eso completo.']); ahorro += subs * 0.5; }
   var cs = Object.keys(porC).filter(function (c) { return PRESC[c] && c !== 'Suscripciones'; }).sort(function (a, b) { return porC[b] - porC[a]; });
   if (cs[0] && total) {
     var c0 = cs[0], pc = Math.round(porC[c0] / total * 100), r20 = porC[c0] * 0.2;
@@ -591,7 +591,7 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
   }
   if (P && quedan > 0) {
     var ritmo = d > 0.5 ? total / d : 0, maxDia = Math.max(0, P - total) / quedan;
-    if (proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="w monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
+    if (proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="wr monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
     else { var sobra = P - proy; rec.push(['🏦', 'A este ritmo te sobrarán <span class="v monto num">' + $f(sobra) + '</span>', 'Guárdalo apenas termine el mes.']); ahorro += sobra; }
   }
   if (!rec.length) rec.push(['✨', 'Cuando tengas compras este mes verás aquí cuánto puedes ahorrar.', '']);
@@ -624,7 +624,7 @@ var G3D = (function () {
     var cs = Math.cos(yaw), sn = Math.sin(yaw), x1 = X * cs - Z * sn, z1 = X * sn + Z * cs;
     var cp = Math.cos(pitch), sp = Math.sin(pitch), y1 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp;
     var f = 2.6 / (2.6 + z2 + 1.2);
-    return [W / 2 + x1 * f * W * .42, H * .74 - y1 * f * H * .62, f];
+    return [W / 2 + x1 * f * W * .44, H * .8 - y1 * f * H * .95, f];
   }
   function loop(t) {
     requestAnimationFrame(loop);
@@ -646,12 +646,12 @@ var G3D = (function () {
     orden.forEach(function (k) {
       var v = D.diario[k], fut = k + 1 > D.dia; if (!v && !fut) v = 0;
       var x0 = (k + .5) / dm - bw / 2, x1 = x0 + bw, h = fut ? .015 : Math.max(.01, v / mx * .9) * anim;
-      var over = v > lim, col = fut ? [255, 255, 255, .06] : over ? [233, 185, 73, 1] : [77, 143, 229, 1];
+      var over = v > lim, col = fut ? [255, 255, 255, .06] : over ? [236, 106, 100, 1] : [77, 143, 229, 1];
       function q(pts, sh) { cx.beginPath(); pts.forEach(function (pp, i2) { var r = proj(pp[0], pp[1], pp[2]); i2 ? cx.lineTo(r[0], r[1]) : cx.moveTo(r[0], r[1]); }); cx.closePath(); cx.fillStyle = 'rgba(' + Math.round(col[0] * sh) + ',' + Math.round(col[1] * sh) + ',' + Math.round(col[2] * sh) + ',' + col[3] * (fut ? 1 : .92) + ')'; cx.fill(); }
       q([[x0, 0, zf], [x1, 0, zf], [x1, h, zf], [x0, h, zf]], .8);
       q(Math.sin(yaw) < 0 ? [[x1, 0, zf], [x1, 0, zb], [x1, h, zb], [x1, h, zf]] : [[x0, 0, zf], [x0, 0, zb], [x0, h, zb], [x0, h, zf]], .55);
       q([[x0, h, zf], [x1, h, zf], [x1, h, zb], [x0, h, zb]], 1.15);
-      if (!fut && v && h > .05) { var top = proj((k + .5) / dm, h, .5); cx.fillStyle = over ? 'rgba(233,185,73,.25)' : 'rgba(77,143,229,.22)'; cx.beginPath(); cx.arc(top[0], top[1], 7 * top[2], 0, 7); cx.fill(); }
+      if (!fut && v && h > .05) { var top = proj((k + .5) / dm, h, .5); cx.fillStyle = over ? 'rgba(236,106,100,.25)' : 'rgba(77,143,229,.22)'; cx.beginPath(); cx.arc(top[0], top[1], 7 * top[2], 0, 7); cx.fill(); }
     });
     // líneas acumuladas en el plano del fondo (escala presupuesto)
     if (D.P) {
@@ -970,7 +970,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611291728';
+var VERSION = '202611291729';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
