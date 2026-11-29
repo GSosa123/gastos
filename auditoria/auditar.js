@@ -48,7 +48,7 @@ async function probar(nombre, disp) {
       await pag.waitForSelector('#v-con.on', { timeout: 8000 }).then(() => bien(`${nombre}: bienvenida guarda y lleva a Conectar`), () => falla(`${nombre}: la bienvenida no lleva a Conectar`));
     } else falla(`${nombre}: no aparece la bienvenida en una cuenta nueva`);
     await pag.waitForTimeout(800);
-    const card = nombre === 'iPhone' ? '#cardAP' : '#cardAnd';
+    const card = GOOGLE ? '#cardG' : nombre === 'iPhone' ? '#cardAP' : '#cardAnd';
     if (!(await pag.isVisible(card))) falla(`${nombre}: Conectar no muestra la guía correcta`);
     if (GOOGLE && !(await pag.isVisible('#btnGoogle'))) falla(`${nombre}: no aparece Conectar con Google`);
     if (nombre === 'iPhone' && ATAJO && !(await pag.isVisible('#btnAtajo'))) falla('iPhone: no aparece el botón Agregar Atajo');
