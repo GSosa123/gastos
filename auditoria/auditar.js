@@ -11,12 +11,14 @@ const bien = (t) => console.log('✓ ' + t);
 const api = (ruta, opt = {}, jwt) => fetch(URL_DB + ruta, { ...opt, headers: { apikey: KEY, 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}), ...(opt.headers || {}) } });
 
 async function probar(nombre, disp) {
-  const mail = `auditoria.${nombre.toLowerCase()}.${Date.now()}@example.com`, pass = 'Aud-' + Math.random().toString(36).slice(2) + 'x9';
+  const mail = `auditoria.${nombre.toLowerCase()}.${Date.now()}@mailinator.com`, pass = 'Aud-' + Math.random().toString(36).slice(2) + 'x9';
   const nav = await chromium.launch();
   const ctx = await nav.newContext({ ...devices[disp], locale: 'es-CL' });
   const pag = await ctx.newPage();
   const errores = [];
   pag.on('pageerror', (e) => errores.push(e.message));
+  let errAuth = '';
+  pag.on('response', async (r) => { if (/\/auth\/v1\/signup/.test(r.url()) && r.status() >= 400) errAuth = r.status() + ' ' + (await r.text().catch(() => '')).slice(0, 160); });
   let jwt = null;
   try {
     await pag.goto(SITIO, { waitUntil: 'networkidle' });
@@ -31,7 +33,7 @@ async function probar(nombre, disp) {
     ]).catch(() => 'nada');
     if (r !== 'app') {
       const t = await pag.textContent('#lgErr') + ' ' + await pag.textContent('#lgNota');
-      falla(`${nombre}: crear cuenta no entra directo a la app (${t.trim()})`);
+      falla(`${nombre}: crear cuenta no entra directo a la app (${t.trim()}${errAuth ? ' · servidor: ' + errAuth : ''})`);
       await pag.screenshot({ path: `capturas/${nombre}-2-error.png` });
       return;
     }
