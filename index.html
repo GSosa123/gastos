@@ -866,10 +866,12 @@ function abrirCat(c) {
 var NO_COMPRA = /transfer|traspaso|abono|dep[oó]sito|pago (de |a )?(tu |la )?tarjeta|pago tc|cupo|saldo|avance|giro|rescate|inversi/i;
 function dudosos(lista) {
   return lista.filter(function (g) {
-    if (g.origen !== 'correo') return false;
-    if (NO_COMPRA.test(g.comercio || '') || g.monto >= 1000000) return true;
+    var cartola = /^bc:/.test(g.ref || '');
+    if (g.origen !== 'correo' && !cartola) return false;
+    if (g.origen === 'correo' && (NO_COMPRA.test(g.comercio || '') || g.monto >= 1000000)) return true;
+    if (g.monto < 3000) return false; // cafés y propinas iguales suelen ser compras distintas
     var t = new Date(g.fecha).getTime();
-    return lista.some(function (o) { return o.id !== g.id && Math.abs(o.monto - g.monto) < 1 && Math.abs(new Date(o.fecha).getTime() - t) < 3 * 864e5 && (o.origen !== 'correo' || o.id < g.id); });
+    return lista.some(function (o) { return o.id !== g.id && Math.abs(o.monto - g.monto) < 1 && Math.abs(new Date(o.fecha).getTime() - t) < 3 * 864e5 && (cartola ? !/^bc:/.test(o.ref || '') && o.origen !== 'correo' : (o.origen !== 'correo' || o.id < g.id)); });
   });
 }
 /* ---------- Pintar ---------- */
@@ -1234,7 +1236,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611291830';
+var VERSION = '202611291840';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
