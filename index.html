@@ -862,6 +862,16 @@ function abrirCat(c) {
   var w = document.querySelector('.catw[data-cat="' + c.replace(/"/g, '') + '"]');
   if (w) { var d = w.closest('details'); if (d) d.open = true; w.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
+/* ---------- Cordura: lo leído del correo que se repite con otra vía, o que no es compra ---------- */
+var NO_COMPRA = /transfer|traspaso|abono|dep[oó]sito|pago (de |a )?(tu |la )?tarjeta|pago tc|cupo|saldo|avance|giro|rescate|inversi/i;
+function dudosos(lista) {
+  return lista.filter(function (g) {
+    if (g.origen !== 'correo') return false;
+    if (NO_COMPRA.test(g.comercio || '') || g.monto >= 3000000) return true;
+    var t = new Date(g.fecha).getTime();
+    return lista.some(function (o) { return o.id !== g.id && Math.abs(o.monto - g.monto) < 1 && Math.abs(new Date(o.fecha).getTime() - t) < 3 * 864e5 && (o.origen !== 'correo' || o.id < g.id); });
+  });
+}
 /* ---------- Pintar ---------- */
 function pintar() {
   var hoy = new Date(), k = hoy.getFullYear() * 12 + hoy.getMonth();
@@ -890,7 +900,11 @@ function pintar() {
   var av = '';
   if (P && total > P) { hero.classList.add('rojo'); av = '<div class="aviso rojo"><span class="e">⛔</span><span>Superaste tu presupuesto por <b class="monto num">' + $f(total - P) + '</b>.</span></div>'; }
   else if (P && proy > P * 1.02) { hero.classList.add('ambar'); av = '<div class="aviso"><span class="e">⚠️</span><span>A este ritmo cerrarías el mes en <b class="monto num">' + $f(proy) + '</b>, <b class="monto num">' + $f(proy - P) + '</b> sobre tu presupuesto.</span></div>'; }
+  var DUP = dudosos(lista); window.DUP = DUP;
+  if (DUP.length) av += '<div class="aviso rojo" id="avDup"><span class="e">🧐</span><span>' + DUP.length + (DUP.length === 1 ? ' movimiento parece repetido o no es compra' : ' movimientos parecen repetidos o no son compras') + ' (<b class="monto num">' + $f(DUP.reduce(function (s, m) { return s + m.monto; }, 0)) + '</b>). <a href="#" id="btnDup" style="color:inherit;font-weight:700;text-decoration:underline">Quitarlos</a></span></div>';
   $('#hAviso').innerHTML = av;
+  var bd = $('#btnDup'); if (bd) bd.onclick = function (e) { e.preventDefault(); bd.textContent = 'Quitando…';
+    DUP.reduce(function (p, m) { return p.then(function () { return DB.borrar(m.id); }); }, Promise.resolve()).then(DB.cargar).then(function () { pintar(); toast('Listo, corregido'); }); };
 
   // Categorías
   var porC = {}; lista.forEach(function (m) { var c = catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
@@ -1213,7 +1227,7 @@ if (/^#imp=/.test(location.hash)) {
 if (!impLink) try { impLink = localStorage.getItem('gastos_imp') || ''; } catch (e) {}
 var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611292100';
+var VERSION = '202611291815';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});

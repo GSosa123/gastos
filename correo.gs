@@ -7,7 +7,7 @@ var URL    = '__URL__';
 var APIKEY = '__APIKEY__';
 var BUSQUEDA = '(from:(bancochile.cl OR santander.cl OR bci.cl OR bancoestado.cl OR scotiabank.cl OR itau.cl ' +
   'OR bancofalabella.cl OR bancoripley.cl OR security.cl OR tenpo.cl OR mercadopago.cl OR machbank.cl OR bice.cl OR cmrfalabella.com) ' +
-  'subject:(compra OR cargo OR transacción OR transaccion OR uso OR pago))';
+  'subject:(compra OR cargo OR transacción OR transaccion OR uso))';
 var ETIQUETA = 'Gastos ✓';
 
 function instalar() {
@@ -31,24 +31,26 @@ function revisar(desde) {
 }
 
 function leer(m) {
-  var t = (m.getPlainBody() || '').replace(/\s+/g, ' ');
-  if (/transferencia|abono|dep[oó]sito recibido/i.test(m.getSubject()) && !/compra/i.test(t)) return null;
-  var mm = t.match(/(?:compra|cargo|transacci[oó]n|pago|monto)[^$]{0,90}\$\s?([\d.]+(?:,\d{1,2})?)/i) ||
-           t.match(/\$\s?([\d.]+(?:,\d{1,2})?)/) ||
-           t.match(/(?:US\$|USD)\s?([\d.,]+)/i);
+  var d = leerTexto(m.getSubject(), m.getPlainBody());
+  if (!d) return null;
+  d.token = TOKEN; d.fecha = m.getDate().toISOString(); d.origen = 'correo'; d.ref = 'gm:' + m.getId();
+  return d;
+}
+
+// Solo compras reales: nunca transferencias, pagos de tarjeta, abonos ni avisos de cupo/saldo.
+function leerTexto(asunto, cuerpo) {
+  var s = String(asunto || ''), t = (s + ' · ' + String(cuerpo || '')).replace(/\s+/g, ' ');
+  var NO = /transferencia|traspaso|abono|dep[oó]sito|pago (de |a )?(tu |la |su )?tarjeta|pago tc|pago recibido|recibimos tu pago|estado de cuenta|facturaci[oó]n|cupo|saldo|avance|giro|rescate|inversi[oó]n|reverso|devoluci[oó]n/i;
+  var SI = /compra|cargo|transacci[oó]n|uso de (tu|su) tarjeta|pagaste|has realizado un pago en/i;
+  if (NO.test(s) || !SI.test(t)) return null;
+  if (NO.test(t) && !/compra/i.test(t)) return null;
+  var mm = t.match(/(?:compra|cargo|transacci[oó]n|pagaste|pago en|monto)[^$]{0,90}\$\s?([\d.]+(?:,\d{1,2})?)/i) ||
+           t.match(/(?:compra|cargo|transacci[oó]n|monto)[^$]{0,90}(?:US\$|USD)\s?([\d.,]+)/i);
   if (!mm) return null;
   var c = t.match(/\ben\s+(?:el comercio\s+)?([^\s].{1,45}?)\s+(?:el\s+\d|el d[ií]a|con\s|a las|\d{1,2}[\/-]\d{1,2})/i) ||
           t.match(/comercio:?\s+([^\s].{1,45}?)\s+(?:fecha|monto|el\s|\d)/i);
   var tj = t.match(/(?:\*{2,}|terminada en|t[eé]rmino|XXXX|N[°º]\s?\*+)\s?(\d{4})/i);
-  return {
-    token: TOKEN,
-    monto: mm[1],
-    comercio: c ? c[1].trim() : '',
-    tarjeta: tj ? '•••• ' + tj[1] : '',
-    fecha: m.getDate().toISOString(),
-    origen: 'correo',
-    ref: 'gm:' + m.getId()
-  };
+  return { monto: mm[1], comercio: c ? c[1].trim() : '', tarjeta: tj ? '•••• ' + tj[1] : '' };
 }
 
 function enviar(d) {

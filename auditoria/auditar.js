@@ -69,12 +69,15 @@ async function probar(nombre, disp) {
       await reg('/rest/v1/rpc/registrar', { monto: '5.500', comercio: 'UBER TRIP' });
       const malo = await reg('/rest/v1/rpc/registrar', { monto: 'abc', comercio: 'X' });
       if (malo !== 'monto inválido') falla(`${nombre}: acepta montos inválidos (${JSON.stringify(malo)})`);
+      const noC = await reg('/rest/v1/rpc/registrar', { monto: '850000', comercio: 'PAGO DE TU TARJETA', origen: 'correo', ref: 'aud-p-' + Date.now() });
+      noC === 'ignorado' ? bien(`${nombre}: un pago de tarjeta por correo no cuenta como gasto`) : falla(`${nombre}: un pago de tarjeta por correo se contó como gasto (${JSON.stringify(noC)})`);
       await pag.reload({ waitUntil: 'networkidle' }); await pag.waitForSelector('#app:not([hidden])', { timeout: 15000 });
       await pag.click('#barra button[data-tab="0"]'); await pag.waitForTimeout(1500);
       const txt = await pag.textContent('#v-inicio');
       for (const [k, d] of [['Supermercado', 'categoría automática'], ['Vivienda', 'gasto fijo (arriendo)'], ['Transporte', 'categoría Transporte']]) if (!txt.includes(k)) falla(`${nombre}: no aparece ${d} en Inicio`);
       if (!/Terminarías el mes con|más de lo que ganas/.test(txt)) falla(`${nombre}: no aparece con cuánto terminas el mes (sueldo)`); else bien(`${nombre}: categorías, fijos y sueldo se ven en Inicio`);
       if (!/\$?418\.490|418\.490/.test(txt)) falla(`${nombre}: el total del mes no cuadra (esperado $418.490)`);
+      if (/parecen? repetido/.test(txt)) falla(`${nombre}: la app marca como repetidas compras que no lo son`);
       await pag.screenshot({ path: `capturas/${nombre}-4-inicio.png`, fullPage: true });
       await pag.click('#barra button[data-tab="3"]'); await pag.waitForTimeout(600);
       if (!/500\.000/.test(await pag.inputValue('#inPres'))) falla(`${nombre}: el presupuesto de la bienvenida no quedó guardado`);

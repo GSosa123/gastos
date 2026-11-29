@@ -13,7 +13,7 @@ const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
 
 const BUSQUEDA = "from:(bancochile.cl OR santander.cl OR bci.cl OR bancoestado.cl OR scotiabank.cl OR itau.cl OR " +
   "bancofalabella.cl OR bancoripley.cl OR security.cl OR tenpo.cl OR mercadopago.cl OR machbank.cl OR bice.cl OR cmrfalabella.com " +
-  "OR bancoconsorcio.cl OR coopeuch.cl OR lider.cl OR tarjetacencosud.cl) subject:(compra OR cargo OR transacción OR transaccion OR uso OR pago)";
+  "OR bancoconsorcio.cl OR coopeuch.cl OR lider.cl OR tarjetacencosud.cl) subject:(compra OR cargo OR transacción OR transaccion OR uso)";
 
 async function token(body: Record<string, string>) {
   const r = await fetch("https://oauth2.googleapis.com/token", {
@@ -33,16 +33,21 @@ function texto(p: any): string {
 }
 
 // Misma lógica que el lector de Apps Script (correo.gs)
-export function leer(asunto: string, cuerpo: string) {
-  const t = cuerpo.replace(/\s+/g, " ");
-  if (/transferencia|abono|dep[oó]sito recibido/i.test(asunto) && !/compra/i.test(t)) return null;
-  const mm = t.match(/(?:compra|cargo|transacci[oó]n|pago|monto)[^$]{0,90}\$\s?([\d.]+(?:,\d{1,2})?)/i) ||
-    t.match(/\$\s?([\d.]+(?:,\d{1,2})?)/) || t.match(/(?:US\$|USD)\s?([\d.,]+)/i);
+// Copia exacta de leerTexto de correo.gs (el auditor verifica que sean iguales).
+// deno-lint-ignore no-explicit-any
+export function leerTexto(asunto: any, cuerpo: any) {
+  var s = String(asunto || ''), t = (s + ' · ' + String(cuerpo || '')).replace(/\s+/g, ' ');
+  var NO = /transferencia|traspaso|abono|dep[oó]sito|pago (de |a )?(tu |la |su )?tarjeta|pago tc|pago recibido|recibimos tu pago|estado de cuenta|facturaci[oó]n|cupo|saldo|avance|giro|rescate|inversi[oó]n|reverso|devoluci[oó]n/i;
+  var SI = /compra|cargo|transacci[oó]n|uso de (tu|su) tarjeta|pagaste|has realizado un pago en/i;
+  if (NO.test(s) || !SI.test(t)) return null;
+  if (NO.test(t) && !/compra/i.test(t)) return null;
+  var mm = t.match(/(?:compra|cargo|transacci[oó]n|pagaste|pago en|monto)[^$]{0,90}\$\s?([\d.]+(?:,\d{1,2})?)/i) ||
+           t.match(/(?:compra|cargo|transacci[oó]n|monto)[^$]{0,90}(?:US\$|USD)\s?([\d.,]+)/i);
   if (!mm) return null;
-  const c = t.match(/\ben\s+(?:el comercio\s+)?([^\s].{1,45}?)\s+(?:el\s+\d|el d[ií]a|con\s|a las|\d{1,2}[\/-]\d{1,2})/i) ||
-    t.match(/comercio:?\s+([^\s].{1,45}?)\s+(?:fecha|monto|el\s|\d)/i);
-  const tj = t.match(/(?:\*{2,}|terminada en|t[eé]rmino|XXXX|N[°º]\s?\*+)\s?(\d{4})/i);
-  return { monto: mm[1], comercio: c ? c[1].trim() : "", tarjeta: tj ? "•••• " + tj[1] : "" };
+  var c = t.match(/\ben\s+(?:el comercio\s+)?([^\s].{1,45}?)\s+(?:el\s+\d|el d[ií]a|con\s|a las|\d{1,2}[\/-]\d{1,2})/i) ||
+          t.match(/comercio:?\s+([^\s].{1,45}?)\s+(?:fecha|monto|el\s|\d)/i);
+  var tj = t.match(/(?:\*{2,}|terminada en|t[eé]rmino|XXXX|N[°º]\s?\*+)\s?(\d{4})/i);
+  return { monto: mm[1], comercio: c ? c[1].trim() : '', tarjeta: tj ? '•••• ' + tj[1] : '' };
 }
 
 async function sincronizar(con: any) {
@@ -59,7 +64,7 @@ async function sincronizar(con: any) {
     if (count) continue;
     const msg = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + m.id + "?format=full", { headers: H })).json();
     const asunto = (msg.payload?.headers || []).find((h: any) => h.name.toLowerCase() === "subject")?.value || "";
-    const d = leer(asunto, texto(msg.payload));
+    const d = leerTexto(asunto, texto(msg.payload));
     if (!d) continue;
     const res = await fetch(SB_URL + "/rest/v1/rpc/registrar", {
       method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },
