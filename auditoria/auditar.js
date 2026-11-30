@@ -29,6 +29,8 @@ async function probar(nombre, disp) {
     if (!(await pag.isVisible(nombre === 'iPhone' ? '#instIOS' : '#instAnd'))) falla(`${nombre}: no aparece la ayuda para instalar`);
     if (!(await pag.isVisible('#lgOlvide'))) falla(`${nombre}: falta ¿Olvidaste tu contraseña?`);
     await pag.screenshot({ path: `capturas/${nombre}-1-entrada.png` });
+    await pag.click('#lgOlvide'); await pag.waitForTimeout(300);
+    /correo/i.test(await pag.textContent('#lgErr')) ? bien(`${nombre}: ¿Olvidaste tu contraseña? guía al usuario`) : falla(`${nombre}: ¿Olvidaste tu contraseña? no responde sin correo`);
     await pag.fill('#lgMail', mail); await pag.fill('#lgPass', pass); await pag.click('#lgEnviar');
     const r = await Promise.race([
       pag.waitForSelector('#app:not([hidden]) #v-inicio', { timeout: 25000 }).then(() => 'app'),
@@ -85,6 +87,25 @@ async function probar(nombre, disp) {
       await pag.screenshot({ path: `capturas/${nombre}-4-inicio.png`, fullPage: true });
       await pag.click('#barra button[data-tab="3"]'); await pag.waitForTimeout(600);
       if (!/500\.000/.test(await pag.inputValue('#inPres'))) falla(`${nombre}: el presupuesto de la bienvenida no quedó guardado`);
+      // Ocultar montos con 👁️
+      await pag.click('#barra button[data-tab="0"]'); await pag.waitForTimeout(400);
+      await pag.click('#v-inicio [data-ojo]');
+      (await pag.evaluate(() => document.body.classList.contains('oculto'))) ? bien(`${nombre}: 👁️ oculta los montos`) : falla(`${nombre}: el 👁️ no oculta los montos`);
+      await pag.click('#v-inicio [data-ojo]');
+      // Agregar un gasto a mano y cambiar la categoría de una compra
+      await pag.click('#barra button[data-tab="1"]'); await pag.waitForTimeout(500);
+      await pag.click('#v-movs [data-nuevo]');
+      await pag.waitForSelector('#eMonto', { timeout: 5000 });
+      await pag.fill('#eMonto', '3000'); await pag.fill('#eCom', 'KIOSKO AUDITORIA'); await pag.click('#hCats [data-cat="Comida"]'); await pag.click('#eOk');
+      await pag.waitForFunction(() => /KIOSKO AUDITORIA/.test(document.querySelector('#listaMovs').textContent), null, { timeout: 8000 })
+        .then(() => bien(`${nombre}: agregar gasto a mano funciona`), () => falla(`${nombre}: agregar gasto a mano no funcionó`));
+      await pag.waitForTimeout(600);
+      await pag.click('#listaMovs [data-mov]:has-text("UBER TRIP")');
+      await pag.waitForSelector('#hCats', { timeout: 5000 });
+      await pag.click('#hCats [data-cat="Ocio"]'); await pag.click('#eOk'); await pag.waitForTimeout(1500);
+      await pag.reload({ waitUntil: 'networkidle' }); await pag.waitForSelector('#app:not([hidden])', { timeout: 15000 });
+      await pag.click('#barra button[data-tab="0"]'); await pag.waitForTimeout(1500);
+      /Ocio/.test(await pag.textContent('#v-inicio')) ? bien(`${nombre}: cambiar categoría queda guardado`) : falla(`${nombre}: cambiar la categoría de una compra no quedó guardado`);
     }
     jwt = await pag.evaluate(() => { for (const k of Object.keys(localStorage)) if (/auth-token/.test(k)) return JSON.parse(localStorage[k]).access_token; });
     if (errores.length) falla(`${nombre}: errores en la página: ${errores.slice(0, 3).join(' | ')}`);
