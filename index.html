@@ -608,6 +608,7 @@ function demoDB() {
     borrarCuenta: function () { return Promise.resolve(); },
     gmail: function () { return Promise.resolve(null); },
     gmailFuera: function () { return Promise.resolve(); },
+    gmailEstado: function () { return Promise.resolve('demo'); },
     salir: function () { location.reload(); }
   };
 }
@@ -652,6 +653,7 @@ function realDB() {
     borrarCuenta: function () { return sb.rpc('borrar_mi_cuenta').then(ok); },
     gmail: function () { return sb.from('gmail_conexiones').select('email,estado,ultimo').maybeSingle().then(function (r) { return r.error ? null : r.data; }); },
     gmailFuera: function () { return sb.from('gmail_conexiones').delete().eq('user_id', usuario.id).then(ok); },
+    gmailEstado: function () { return sb.rpc('nuevo_estado_gmail').then(function (r) { if (r.error || !r.data) throw new Error('estado'); return r.data; }); },
     salir: function () { sb.auth.signOut().then(function () { location.reload(); }); }
   };
 }
@@ -1497,10 +1499,12 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 $('#btnOtras').onclick = function () { var o = $('#otrasVias'); o.dataset.abierto = '1'; o.classList.toggle('plegado'); };
 $('#btnGoogle').onclick = function () {
   if (gmailCon && gmailCon.estado !== 'reconectar') { DB.gmailFuera().then(function () { gmailCon = null; pintarGoogle(); toast('Desconectado'); }); return; }
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-    client_id: CFG.google, redirect_uri: CFG.url + '/functions/v1/gmail?a=volver', response_type: 'code',
-    scope: 'https://www.googleapis.com/auth/gmail.readonly', access_type: 'offline', prompt: 'consent', state: perfil.token || ''
-  });
+  DB.gmailEstado().then(function (st) {
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+      client_id: CFG.google, redirect_uri: CFG.url + '/functions/v1/gmail?a=volver', response_type: 'code',
+      scope: 'https://www.googleapis.com/auth/gmail.readonly', access_type: 'offline', prompt: 'consent', state: st
+    });
+  }).catch(function () { toast('No se pudo conectar. Intenta de nuevo'); });
 };
 
 /* Apple Pay rápido: Atajo compartido por iCloud (CFG.atajo) */
@@ -1566,7 +1570,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612012110';
+var VERSION = '202612012125';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
