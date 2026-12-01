@@ -580,7 +580,7 @@ function demoDB() {
     return { id: i + 1, fecha: f.toISOString(), monto: b[1], comercio: b[0], tarjeta: b[3], origen: b[2], categoria: null };
   });
   lista = lista.filter(function (m) { return m.id !== 12; }); // Entel aún no llega este mes
-  [[4, 8, 0], [9, 12, 0], [11, 15, 0], [22, 20, 0], [-1, 20, 1]].forEach(function (p, q) { [1, 2].forEach(function (a) { lista.push({ id: 700 + q * 3 + a, fecha: new Date(y, mo - a, p[1], 10).toISOString(), monto: p[2] ? 7990 : base[p[0]][1], comercio: p[2] ? 'Disney Plus' : base[p[0]][0], tarjeta: '•••• 1190', origen: 'cartola', categoria: null }); }); });
+  [[4, 8, 0], [9, 12, 0], [11, 15, 0], [22, 20, 0], [-1, 20, 1]].forEach(function (p, q) { [1, 2].forEach(function (a) { lista.push({ id: 700 + q * 3 + a, fecha: new Date(y, mo - a, p[1], 10).toISOString(), monto: p[2] ? 7490 : base[p[0]][1], comercio: p[2] ? 'HBO Max' : base[p[0]][0], tarjeta: '•••• 1190', origen: 'cartola', categoria: null }); }); });
   for (var j = 0; j < 14; j++) if ([4, 9, 11, 22].indexOf(j) < 0) lista.push({ id: 100 + j, fecha: new Date(y, mo - 1, 2 + j * 2, 13).toISOString(), monto: 12000 + (j * 7919) % 50000, comercio: base[j][0], tarjeta: base[j][3], origen: base[j][2], categoria: null });
   lista.push({ id: 900, fecha: new Date(y, mo, 2, 12).toISOString(), monto: 429796, comercio: 'Arriendo (Servipag)', tarjeta: 'Cuenta corriente', origen: 'manual', categoria: null },
     { id: 901, fecha: new Date(y, mo, Math.min(9, d), 12).toISOString(), monto: 199841, comercio: 'Pago de credito', tarjeta: 'Cuenta corriente', origen: 'manual', categoria: null },
