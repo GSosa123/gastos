@@ -250,8 +250,8 @@ body.sin-sesion #barra{display:none}
 @keyframes cartBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="vidrio.css?v=1">
-<link rel="stylesheet" href="sala.css?v=1">
+<link rel="stylesheet" href="vidrio.css?v=2">
+<link rel="stylesheet" href="sala.css?v=2">
 </head>
 <body>
 <canvas id="fondoVivo" aria-hidden="true"></canvas>
@@ -1402,7 +1402,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612010300';
+var VERSION = '202612010400';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
@@ -1416,6 +1416,6 @@ DB.iniciar().then(function (ok) {
 </script>
 <script src="fondo.js"></script>
 <script src="vidrio.js?v=1"></script>
-<script src="sala.js?v=1"></script>
+<script src="sala.js?v=2"></script>
 </body>
 </html>
