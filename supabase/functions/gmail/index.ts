@@ -102,7 +102,10 @@ Deno.serve(async (req) => {
     try {
       const code = u.searchParams.get("code"), estado = u.searchParams.get("state") || "";
       if (!code) return ir("cancelado", u.searchParams.get("error") || "");
-      const { data: p, error: e1 } = await sb.from("perfiles").select("user_id").eq("token", estado).maybeSingle();
+      const okUuid = /^[0-9a-f-]{36}$/i.test(estado);
+      const { data: p, error: e1 } = okUuid
+        ? await sb.from("gmail_estados").delete().eq("nonce", estado).gt("creado", new Date(Date.now() - 10 * 60000).toISOString()).select("user_id").maybeSingle()
+        : { data: null, error: null };
       if (!p) return ir("sinperfil", e1?.message || "");
       const tk = await token({ grant_type: "authorization_code", code, redirect_uri: VOLVER });
       if (!tk.access_token) return ir(tk.error === "invalid_grant" ? "google" : "g_" + String(tk.error || "x").replace(/\W/g, ""), JSON.stringify(tk));
@@ -116,7 +119,7 @@ Deno.serve(async (req) => {
     } catch (e) { return ir("error", String(e)); }
   }
   if (a === "sync") {
-    if (CRON && req.headers.get("x-cron") !== CRON) return new Response("no", { status: 401 });
+    if (!CRON || req.headers.get("x-cron") !== CRON) return new Response("no", { status: 401 });
     const { data: cs } = await sb.from("gmail_conexiones").select("*").neq("estado", "reconectar");
     let total = 0;
     for (const c of cs || []) { try { total += await sincronizar(c); } catch (_) { /* sigue con el próximo */ } }
