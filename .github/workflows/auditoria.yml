@@ -17,6 +17,8 @@ jobs:
         with: { node-version: 20 }
       - name: Lector de correos (solo compras reales)
         run: node auditoria/lector.test.js
+      - name: Lector de cartolas (PDF y Excel)
+        run: npm i --no-save pdfjs-dist@3.11.174 xlsx@0.18.5 && node auditoria/cartola.test.js
       - run: npm i --no-save playwright@1.47.2 && npx playwright install --with-deps chromium
       - name: Probar el código de la rama (si no es main)
         if: github.ref != 'refs/heads/main'

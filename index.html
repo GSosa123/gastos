@@ -235,6 +235,19 @@ body.sin-sesion #barra{display:none}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:80;transform:translate(-50%,-140%);padding:10px 16px;border-radius:99px;background:rgba(30,32,36,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line2);font-size:13.5px;font-weight:600;transition:transform .35s cubic-bezier(.3,1.3,.5,1);white-space:nowrap}
 .toast.on{transform:translate(-50%,0)}
 .demo{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;background:var(--warn-bg);color:var(--warn);font-size:10.5px;font-weight:800;letter-spacing:.05em;vertical-align:middle}
+.cart-kpi{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin:12px 0}
+.cart-kpi>div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.cart-kpi b{display:block;font-size:24px;font-weight:700;margin-top:4px;letter-spacing:-.02em}
+.cart-meses{border:1px solid var(--line);border-radius:14px;padding:2px 14px;margin-bottom:10px;max-height:34vh;overflow:auto}
+.cart-meses .fila{padding:10px 0}
+.cart-meses .fila:first-child{border-top:0}
+.cart-det{margin-bottom:10px}
+.cart-det summary{font-size:13.5px;font-weight:600;color:var(--acc2,#8db8f0);padding:6px 0;cursor:pointer}
+.cart-det .mov{pointer-events:none}
+.cart-nota{font-size:12.5px;color:var(--mut);margin:4px 0 14px;line-height:1.45}
+.cart-cargando{height:4px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;margin:18px 0 8px}
+.cart-cargando i{display:block;height:100%;width:40%;background:var(--acc);border-radius:4px;animation:cartBar 1.1s ease-in-out infinite}
+@keyframes cartBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -337,6 +350,13 @@ body.sin-sesion #barra{display:none}
       <button class="nota-i" data-pop="popG"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Qué se lee</button>
       <p class="pop" id="popG">Solo los correos de compra de bancos (monto, comercio y tarjeta). Nada más se guarda. Si Google muestra "app no verificada", toca Configuración avanzada → Ir a Gastos. Puedes desconectar cuando quieras.</p>
     </article>
+    <article class="card" id="cardCart">
+      <div class="tit"><div class="e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div><div><b>Cartola del banco</b><div class="estado" id="estCart"><i></i><span>PDF o Excel</span></div></div></div>
+      <p class="s" style="margin:4px 0 12px;color:var(--mut)">Sube la cartola de tu cuenta o el estado de tu tarjeta y se cargan todos tus gastos, sin repetir los que ya tienes.</p>
+      <button class="btn sec" data-cartola>Subir cartola</button>
+      <button class="nota-i" data-pop="popC"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Se lee en tu teléfono</button>
+      <p class="pop" id="popC">El archivo no se sube a ningún lado: se lee aquí mismo y solo se guardan fecha, comercio y monto. No se cuentan abonos, pagos de tarjeta, inversiones ni traspasos entre tus cuentas. Descárgala desde la web o app de tu banco (Cartolas o Movimientos).</p>
+    </article>
     <button class="nota-i" id="btnOtras" style="margin:0 auto 14px;display:none">Otras formas de conectar (opcional)</button>
     <div id="otrasVias">
     <article class="card" id="cardAnd" hidden>
@@ -409,7 +429,8 @@ body.sin-sesion #barra{display:none}
       <span class="nota-i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Al cambiar la categoría de un movimiento, se recuerda para ese comercio.</span>
     </article>
     <article class="card">
-      <div class="lbl" style="margin-bottom:8px">Importar compras</div>
+      <div class="lbl" style="margin-bottom:8px">Importar</div>
+      <button class="btn sec" data-cartola style="margin-bottom:10px">Subir cartola (PDF o Excel)</button>
       <textarea class="campo" id="inImp" rows="3" placeholder="Pega aquí la lista" style="width:100%;resize:vertical;font-size:14px;padding:12px;height:auto"></textarea>
       <button class="btn" id="btnImp" style="margin-top:10px">Importar</button>
     </article>
@@ -434,7 +455,9 @@ body.sin-sesion #barra{display:none}
 <div class="hoja" id="hoja"><div class="asa"></div><button class="cerrar" id="hojaX" aria-label="Cerrar">✕</button><div id="hojaC"></div></div>
 <div class="toast" id="toast"></div>
 
+<input type="file" id="inCartola" accept=".pdf,.xls,.xlsx,.csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple hidden>
 <script src="config.js"></script>
+<script src="cartola.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 (function () {
@@ -509,6 +532,7 @@ function demoDB() {
     cargar: function () { movs = lista.slice(); return Promise.resolve(); },
     agregar: function (m) { m.id = ++n; lista.push(m); return Promise.resolve(); },
     importar: function (xs) { xs.forEach(function (m) { if (!lista.some(function (o) { return o.ref === m.ref; })) { m.id = ++n; lista.push(m); } }); return Promise.resolve(); },
+    rango: function (a, b) { return Promise.resolve(lista.filter(function (m) { var f = new Date(m.fecha); return f >= a && f <= b; })); },
     editar: function (id, c) { lista.forEach(function (m) { if (m.id === id) Object.assign(m, c); }); return Promise.resolve(); },
     borrar: function (id) { lista = lista.filter(function (m) { return m.id !== id; }); return Promise.resolve(); },
     presupuesto: function (v) { perfil.presupuesto = v; return Promise.resolve(); },
@@ -526,6 +550,10 @@ function demoDB() {
 function realDB() {
   sb = window.supabase.createClient(CFG.url, CFG.apikey, { auth: { persistSession: true, autoRefreshToken: true } });
   function ok(r) { if (r.error) throw r.error; return r.data; }
+  function todas(q, desde, acc) { // trae todas las filas, de a 1000 (límite del servidor)
+    desde = desde || 0; acc = acc || [];
+    return q().range(desde, desde + 999).then(ok).then(function (d) { acc = acc.concat(d || []); return d && d.length === 1000 && desde < 20000 ? todas(q, desde + 1000, acc) : acc; });
+  }
   return {
     iniciar: function () {
       return sb.auth.getSession().then(function (r) {
@@ -535,19 +563,20 @@ function realDB() {
       });
     },
     cargar: function () {
-      var desde = new Date(); desde.setMonth(desde.getMonth() - 5, 1); desde.setHours(0, 0, 0, 0);
+      var desde = new Date(); desde.setMonth(desde.getMonth() - 12, 1); desde.setHours(0, 0, 0, 0);
       return Promise.all([
-        sb.from('movimientos').select('*').gte('fecha', desde.toISOString()).order('fecha', { ascending: false }).limit(3000),
+        todas(function () { return sb.from('movimientos').select('*').gte('fecha', desde.toISOString()).order('fecha', { ascending: false }).order('id', { ascending: false }); }),
         sb.from('reglas').select('*'),
         sb.from('perfiles').select('*').single()
       ]).then(function (r) {
-        movs = ok(r[0]).map(function (m) { m.monto = +m.monto; return m; });
+        movs = r[0].map(function (m) { m.monto = +m.monto; return m; });
         reglas = {}; (ok(r[1]) || []).forEach(function (g) { reglas[g.patron] = g.categoria; });
         if (r[2].data) perfil = r[2].data;
       });
     },
     agregar: function (m) { delete m.id; return sb.from('movimientos').insert(m).then(ok); },
     importar: function (xs) { return sb.from('movimientos').upsert(xs, { onConflict: 'user_id,ref', ignoreDuplicates: true }).then(ok); },
+    rango: function (a, b) { return todas(function () { return sb.from('movimientos').select('id,fecha,monto,comercio,ref,origen').gte('fecha', a.toISOString()).lte('fecha', b.toISOString()).order('id'); }).then(function (r) { return r.map(function (m) { m.monto = +m.monto; return m; }); }); },
     editar: function (id, c) { return sb.from('movimientos').update(c).eq('id', id).then(ok); },
     borrar: function (id) { return sb.from('movimientos').delete().eq('id', id).then(ok); },
     presupuesto: function (v) { return sb.from('perfiles').update({ presupuesto: v }).eq('user_id', usuario.id).then(ok); },
@@ -604,6 +633,7 @@ var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'ag
 var ICO_SRC = {
   applepay: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3.5" width="13" height="9" rx="2"/><path d="M1.5 6.5h13"/></svg>',
   correo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="m2 4 6 5 6-5"/></svg>',
+  cartola: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M9.5 1.5h-5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-8z"/><path d="M9.5 1.5v4h3"/></svg>',
   manual: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M10.5 2.5 13.5 5.5 6 13H3v-3z"/></svg>'
 };
 function sinHora(m) { return /^(bc|hi|hs|h):/.test(m.ref || ''); }
@@ -894,6 +924,7 @@ function dudosos(lista) {
 }
 /* ---------- Pintar ---------- */
 function pintar() {
+  pintarCart();
   var hoy = new Date(), k = hoy.getFullYear() * 12 + hoy.getMonth();
   var dm = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate(), d = hoy.getDate() - 1 + (hoy.getHours() * 60 + hoy.getMinutes()) / 1440;
   var lista = delMes(k), total = lista.reduce(function (s, m) { return s + m.monto; }, 0);
@@ -1075,7 +1106,7 @@ function hojaMov(m) {
     '<input class="campo" id="eCom" placeholder="Comercio" value="' + esc(m.comercio) + '">' +
     '<input class="campo" id="eFecha" type="datetime-local" value="' + f.toISOString().slice(0, 16) + '">' +
     '<div class="lbl" style="margin-top:4px">Categoría</div>' + chipsCat(c) +
-    (nuevo ? '' : '<div class="s" style="font-size:12px;color:var(--mut2)">' + (ICO_SRC[m.origen] ? ({ applepay: 'Apple Pay', correo: 'Correo del banco', manual: 'Manual' })[m.origen] : '') + (m.tarjeta ? ' · ' + esc(m.tarjeta) : '') + '</div>') +
+    (nuevo ? '' : '<div class="s" style="font-size:12px;color:var(--mut2)">' + (ICO_SRC[m.origen] ? ({ applepay: 'Apple Pay', correo: 'Correo del banco', cartola: 'Cartola', manual: 'Manual' })[m.origen] : '') + (m.tarjeta ? ' · ' + esc(m.tarjeta) : '') + '</div>') +
     '<button class="btn" id="eOk" style="margin-top:6px">' + (nuevo ? 'Agregar' : 'Guardar') + '</button>' +
     (nuevo ? '' : '<button class="btn peligro" id="eDel">Eliminar</button>') + '</div>');
   var catSel = c;
@@ -1171,6 +1202,115 @@ function importarLista(xs) {
 }
 $('#btnImp').onclick = function () { importarLista(leerLista($('#inImp').value)); };
 
+/* ---------- Cartola del banco (PDF / Excel), leída en el teléfono ---------- */
+function dd2(n) { return (n < 10 ? '0' : '') + n; }
+function diaISO(f) { return f.getFullYear() + '-' + dd2(f.getMonth() + 1) + '-' + dd2(f.getDate()); }
+function hash16(s) {
+  var a = 0x811c9dc5, b = 0x1b873593;
+  for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 2246822507); b ^= b >>> 13; }
+  return ('0000000' + (a >>> 0).toString(16)).slice(-8) + ('0000000' + (b >>> 0).toString(16)).slice(-8);
+}
+function pintarCart() {
+  var e = $('#estCart'); if (!e) return;
+  var u = null; movs.forEach(function (m) { if (/^bc:/.test(m.ref || '') && (!u || m.fecha > u)) u = m.fecha; });
+  e.classList.toggle('ok', !!u);
+  e.lastChild.textContent = u ? 'Cargada hasta el ' + new Date(u).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : 'PDF o Excel';
+}
+$$('[data-cartola]').forEach(function (b) { b.onclick = function () { $('#inCartola').click(); }; });
+$('#inCartola').onchange = function () { var fs = Array.prototype.slice.call(this.files || []); this.value = ''; if (fs.length) leerCartolas(fs); };
+function leerBuf(f) {
+  if (f.arrayBuffer) return f.arrayBuffer();
+  return new Promise(function (ok, mal) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = mal; r.readAsArrayBuffer(f); });
+}
+function leerCartolas(fs, clave) {
+  abrirHoja('<h3>Leyendo…</h3><p class="s" style="color:var(--mut)">' + esc(fs.length > 1 ? fs.length + ' archivos' : fs[0].name) + '</p><div class="cart-cargando"><i></i></div>');
+  var res = [];
+  fs.reduce(function (p, f) {
+    return p.then(function () { return leerBuf(f); }).then(function (buf) { return window.Cartola.leerArchivo(buf, clave); })
+      .then(function (P) { res.push({ P: P, G: window.Cartola.gastos(P) }); });
+  }, Promise.resolve()).then(function () { return prepararCartola(res); }).catch(function (e) {
+    var m = String(e && e.message || '');
+    if (/clave/.test(m)) return pedirClave(fs, m === 'clave-mala');
+    abrirHoja('<h3>No pude leer el archivo</h3><p class="s" style="color:var(--mut);margin-top:6px">Usa la cartola en PDF o Excel tal como la descargas de la web o app de tu banco.</p>');
+  });
+}
+function pedirClave(fs, mala) {
+  abrirHoja('<h3>Cartola con clave</h3><div class="g"><p class="s" style="color:var(--mut)">' + (mala ? 'Esa clave no sirvió. ' : '') + 'Suele ser tu RUT sin puntos ni guion, o sus primeros dígitos.</p>' +
+    '<input class="campo" id="cClave" type="password" autocomplete="off" placeholder="Clave del PDF"><button class="btn" id="cClaveOk">Abrir</button></div>');
+  setTimeout(function () { $('#cClave').focus(); }, 300);
+  $('#cClaveOk').onclick = function () { var v = $('#cClave').value.trim(); if (v) leerCartolas(fs, v); };
+  $('#cClave').onkeydown = function (e) { if (e.key === 'Enter') $('#cClaveOk').click(); };
+}
+function prepararCartola(res) {
+  var todos = [], om = { abonos: 0, tarjeta: 0, propios: 0, otros: 0 }, vistos = {};
+  res.forEach(function (r) {
+    Object.keys(om).forEach(function (k) { om[k] += r.G.omitidos[k] || 0; });
+    var nth = {};
+    r.G.gastos.forEach(function (g) {
+      var k = diaISO(g.fecha) + '|' + Math.round(g.monto); nth[k] = (nth[k] || 0) + 1;
+      var ref = 'bc:' + hash16(k + '|' + nth[k]);
+      if (vistos[ref]) return; vistos[ref] = 1;
+      todos.push({ ref: ref, fecha: g.fecha, monto: Math.round(g.monto), comercio: g.comercio, tarjeta: r.P.tarjeta || 'Cuenta corriente' });
+    });
+  });
+  if (!todos.length) return abrirHoja('<h3>No encontré gastos</h3><p class="s" style="color:var(--mut);margin-top:6px">Revisa que sea la cartola o el estado de cuenta con el detalle de movimientos.</p>');
+  todos.sort(function (a, b) { return a.fecha - b.fecha; });
+  var a = new Date(todos[0].fecha.getTime() - 6 * 864e5), b = new Date(todos[todos.length - 1].fecha.getTime() + 3 * 864e5);
+  return DB.rango(a, b).then(function (ex) {
+    // Ya registrados (Apple Pay, correo, a mano o una cartola anterior): mismo monto y fecha cercana
+    var usado = {}, yaEst = 0, nuevos = [];
+    todos.forEach(function (t) {
+      var tt = t.fecha.getTime(), hit = null;
+      for (var i = 0; i < ex.length; i++) {
+        var e = ex[i]; if (usado[e.id] || Math.abs(e.monto - t.monto) >= 1) continue;
+        if (e.ref === t.ref) { hit = e; break; }
+        var dt = (tt - new Date(e.fecha).getTime()) / 864e5;
+        var ok = sinHora(e) ? Math.abs(dt) <= 1.6 : dt >= -1.5 && dt <= 5;
+        if (ok && (!hit || Math.abs(dt) < Math.abs((tt - new Date(hit.fecha).getTime()) / 864e5))) hit = e;
+      }
+      if (hit) { usado[hit.id] = 1; yaEst++; return; }
+      // Usa el nombre que ya conoces para ese comercio (ej. "Arriendo (Servipag)")
+      var tl = t.comercio.toLowerCase();
+      var igual = ex.concat(movs).filter(function (e) { var c = (e.comercio || '').toLowerCase(); return c !== tl && c.indexOf(tl) >= 0 && Math.abs(e.monto - t.monto) / t.monto < 0.06; })[0];
+      if (igual) t.comercio = igual.comercio;
+      nuevos.push(t);
+    });
+    mostrarCartola(nuevos, yaEst, om);
+  });
+}
+function mostrarCartola(nuevos, yaEst, om) {
+  var tot = nuevos.reduce(function (s, m) { return s + m.monto; }, 0), meses = {};
+  nuevos.forEach(function (m) { var k = m.fecha.getFullYear() * 12 + m.fecha.getMonth(); (meses[k] = meses[k] || { n: 0, s: 0 }); meses[k].n++; meses[k].s += m.monto; });
+  var ks = Object.keys(meses).map(Number).sort(function (x, y) { return y - x; });
+  var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+  var fuera = [];
+  if (om.tarjeta) fuera.push(om.tarjeta + ' pago' + (om.tarjeta > 1 ? 's' : '') + ' de tarjeta');
+  if (om.propios) fuera.push(om.propios + ' traspaso' + (om.propios > 1 ? 's' : '') + ' a tus cuentas');
+  if (om.otros) fuera.push(om.otros + (om.otros > 1 ? ' inversiones o pagos que no son gasto' : ' inversión o pago que no es gasto'));
+  if (om.abonos) fuera.push(om.abonos + ' abono' + (om.abonos > 1 ? 's' : ''));
+  var html = '<h3>' + (nuevos.length ? 'Cartola lista' : 'Todo estaba registrado') + '</h3>' +
+    '<div class="cart-kpi"><div><span class="lbl">Gastos nuevos</span><b class="num">' + nuevos.length + '</b></div><div><span class="lbl">Total</span><b class="monto num">' + $f(tot) + '</b></div></div>';
+  if (ks.length) html += '<div class="cart-meses">' + ks.map(function (k) {
+    return '<div class="fila"><div><div class="n">' + cap(MESES[k % 12]) + ' ' + Math.floor(k / 12) + '</div><div class="s">' + meses[k].n + ' gasto' + (meses[k].n > 1 ? 's' : '') + '</div></div><span class="monto num">' + $f(meses[k].s) + '</span></div>';
+  }).join('') + '</div>';
+  if (nuevos.length) html += '<details class="cart-det"><summary>Ver movimientos</summary>' + nuevos.slice().reverse().slice(0, 300).map(function (m) {
+    var c = catDe(m);
+    return '<div class="mov"><span class="e">' + emo(c) + '</span><span style="min-width:0"><span class="n" style="display:block">' + esc(m.comercio) + '</span><span class="s">' + esc(m.fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })) + ' · ' + esc(c) + '</span></span><span class="m monto num">' + $f(m.monto) + '</span></div>';
+  }).join('') + '</details>';
+  html += '<p class="cart-nota">' + (yaEst ? yaEst + ' ya estaba' + (yaEst > 1 ? 'n' : '') + ' registrado' + (yaEst > 1 ? 's' : '') + ' y no se repite' + (yaEst > 1 ? 'n' : '') + '. ' : '') + (fuera.length ? 'No se cuentan: ' + fuera.join(', ') + '.' : '') + '</p>';
+  html += nuevos.length ? '<button class="btn" id="cartOk">Agregar ' + nuevos.length + ' gasto' + (nuevos.length > 1 ? 's' : '') + '</button>' : '<button class="btn sec" id="cartOk">Listo</button>';
+  abrirHoja(html);
+  $('#cartOk').onclick = function () {
+    if (!nuevos.length) return cerrarHoja();
+    var b = this; b.disabled = true; b.textContent = 'Agregando…';
+    var filas = nuevos.map(function (m) { return { ref: m.ref, fecha: m.fecha.toISOString(), monto: m.monto, comercio: m.comercio, tarjeta: m.tarjeta, origen: 'cartola', categoria: null }; });
+    var lotes = []; for (var i = 0; i < filas.length; i += 400) lotes.push(filas.slice(i, i + 400));
+    lotes.reduce(function (p, l) { return p.then(function () { return DB.importar(l); }); }, Promise.resolve())
+      .then(DB.cargar).then(function () { cerrarHoja(); pintar(); toast(filas.length + ' gastos agregados'); })
+      .catch(function () { b.disabled = false; b.textContent = 'Reintentar'; toast('No se pudo guardar'); });
+  };
+}
+
 /* Conectar con Google (lee correos de compra del banco en el servidor) */
 var gmailCon = null;
 function pintarGoogle() {
@@ -1260,7 +1400,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612010100';
+var VERSION = '202612010200';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
