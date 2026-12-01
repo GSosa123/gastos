@@ -98,3 +98,9 @@ body.sin-sesion #nave{display:none}
 .pt-marco i:nth-child(2){animation-delay:-.8s}.pt-marco i:nth-child(3){animation-delay:-1.6s}
 @keyframes tunel{from{transform:translateZ(-160px);opacity:0}30%{opacity:1}to{transform:translateZ(60px);opacity:0}}
 #sala:not(.viaje) .puerta{opacity:.55}#sala:not(.viaje) #pta2{opacity:.35}
+/* agujero de gusano */
+#warp{position:fixed;inset:0;width:100vw;height:100vh;z-index:25;pointer-events:none;opacity:0;transition:opacity .18s}
+#warp.on{opacity:1}
+#sala{transition:transform 1.15s cubic-bezier(.6,0,.2,1)}
+#sala.viaje{transform:scale(1.35) rotate(22deg)}
+#sala.llego{transform:none!important;transition:none!important}

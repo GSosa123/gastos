@@ -37,12 +37,13 @@
     if (volando || i === actual) return; dir = dir || (i > actual ? 1 : -1);
     if (reduce) { cambiar(i); return; }
     volando = true; rotular(actual); if (dir > 0) p1.textContent = SALAS[i];
-    document.body.classList.add('viajando'); s.classList.add('viaje');
+    document.body.classList.add('viajando'); s.classList.add('viaje'); if (window.warp) window.warp(1180);
     T(''); Z((dir > 0 ? VIAJE : -VIAJE * .5) + 'px');
+    setTimeout(function () { s.classList.add('llego'); }, 930);
     setTimeout(function () { cambiar(i); window.scrollTo(0, 0); document.body.classList.remove('viajando'); }, 950);
     setTimeout(function () {
       R();
-      rotular(i); s.classList.remove('viaje'); volando = false;
+      rotular(i); s.classList.remove('viaje'); setTimeout(function () { s.classList.remove('llego'); }, 30); volando = false;
     }, 1180);
   }
   window.viajarSala = viajar;
@@ -64,7 +65,7 @@
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
     if (!ok) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-    if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * .5 && Date.now() - t0 < 700) viajar(dx < 0 ? sig(actual) : (actual + SALAS.length - 1) % SALAS.length, dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * .5 && Date.now() - t0 < 1200) viajar(dx < 0 ? sig(actual) : (actual + SALAS.length - 1) % SALAS.length, dx < 0 ? 1 : -1);
   }, { passive: true });
 
   rotular(0); marcar(0);
