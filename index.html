@@ -664,31 +664,38 @@ function corto(n) { n = Math.round(n || 0); return n >= 1e6 ? '$' + (n / 1e6).to
 var PRESC = { 'Comida': 1, 'Compras': 1, 'Ocio': 1, 'Suscripciones': 1, 'Otros': 1 };
 var COL_CAT = { 'Supermercado': '#4fc391', 'Comida': '#e98a49', 'Transporte': '#4d8fe5', 'Compras': '#c46ad9', 'Suscripciones': '#8db8f0', 'Salud': '#ec6a64', 'Hogar y servicios': '#e9b949', 'Ocio': '#5fd3c9', 'Vivienda': '#f0a35e', 'Deudas': '#b07cf0', 'Estudios': '#5fb0e9', 'Otros': '#9aa0a6' };
 var FIJAS = { 'Vivienda': 1, 'Deudas': 1, 'Estudios': 1 };
+var fijoIds = {};
 function fijosDe(lista, k) { // gastos fijos pagados este mes + los del mes pasado que aún no llegan
-  var pag = 0, vistos = {}; lista.forEach(function (m) { if (FIJAS[catDe(m)]) { pag += m.monto; vistos[norm(m.comercio)] = 1; } });
-  var pend = 0, pendL = []; delMes(k - 1).forEach(function (m) { if (FIJAS[catDe(m)] && !vistos[norm(m.comercio)]) { pend += m.monto; pendL.push(m); vistos[norm(m.comercio)] = 1; } });
+  var pag = 0, vistos = {}; fijoIds = {}; lista.forEach(function (m) { if (FIJAS[catDe(m)]) { pag += m.monto; vistos[norm(m.comercio)] = 1; fijoIds[m.id] = 1; } });
+  var pend = 0, pendL = []; delMes(k - 1).forEach(function (m) {
+    if (!FIJAS[catDe(m)] || vistos[norm(m.comercio)]) return; vistos[norm(m.comercio)] = 1;
+    // el mismo monto ya llegó este mes con otro nombre (ej. "Compra" por el arriendo): es ese fijo
+    var igual = lista.filter(function (x) { return !fijoIds[x.id] && Math.abs(x.monto - m.monto) <= m.monto * 0.03; })[0];
+    if (igual) { pag += igual.monto; fijoIds[igual.id] = 1; } else { pend += m.monto; pendL.push(m); }
+  });
   return { pag: pag, pend: pend, pendL: pendL };
 }
+function esFijo(m) { return !!(FIJAS[catDe(m)] || fijoIds[m.id]); }
 
 function pintarGerencial(lista, total, P, proy, dm, d) {
   var hoy = new Date(), dia = hoy.getDate(), quedan = Math.max(0, dm - dia);
   // Estado
   var ch = $('#hEstado'), txt, cls;
   if (P && total > P) { cls = 'rj'; txt = 'Te pasaste por ' + corto(total - P); }
-  else if (P && proy > P * 1.02) { cls = 'am'; txt = 'Cuidado: cerrarías en ' + corto(proy); }
+  else if (P && !RES.pocos && proy > P * 1.02) { cls = 'am'; txt = 'Cuidado: cerrarías en ' + corto(proy); }
   else { cls = 'ok'; txt = P ? 'Vas bien · te sobrarían ' + corto(P - proy) : 'Vas bien'; }
-  var Ii = +perfil.ingreso || 0; if (Ii && proy > Ii) { cls = 'rj'; txt = 'Gastarías ' + corto(proy - Ii) + ' más de lo que ganas'; }
+  var Ii = +perfil.ingreso || 0; if (Ii && !RES.pocos && proy > Ii) { cls = 'rj'; txt = 'Gastarías ' + corto(proy - Ii) + ' más de lo que ganas'; }
   ch.className = 'estado-chip ' + cls; ch.lastChild.textContent = txt;
 
   // Recomendaciones
   var rec = [], ahorro = 0;
-  var presc = lista.filter(function (m) { return PRESC[catDe(m)]; }).sort(function (a, b) { return b.monto - a.monto; });
+  var presc = lista.filter(function (m) { return PRESC[catDe(m)] && !esFijo(m); }).sort(function (a, b) { return b.monto - a.monto; });
   if (presc.length) {
     var top = presc.slice(0, 3), sTop = top.reduce(function (s, m) { return s + m.monto; }, 0);
-    rec.push(['💸', 'Sin estas ' + top.length + ' compras habrías ahorrado <span class="v monto num">' + $f(sTop) + '</span>',
+    rec.push(['💸', 'Sin ' + (top.length === 1 ? 'esta compra' : 'estas ' + top.length + ' compras') + ' habrías ahorrado <span class="v monto num">' + $f(sTop) + '</span>',
       top.map(function (m) { return esc(m.comercio || 'Compra') + ' ' + $f(m.monto); }).join(' · ')]);
   }
-  var porC = {}; lista.forEach(function (m) { var c = catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
+  var porC = {}; lista.forEach(function (m) { var c = esFijo(m) && !FIJAS[catDe(m)] ? 'Vivienda' : catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
   var subs = porC['Suscripciones'] || 0;
   if (subs) {
     var subN = {}; lista.forEach(function (m) { if (catDe(m) === 'Suscripciones') { var n = (m.comercio || 'Compra').replace(/^(MERPAGO|TUU|SUMUP|MP|DLO|PAYU)\*/i, '').trim(); n = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); subN[n] = (subN[n] || 0) + m.monto; } });
@@ -714,10 +721,10 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
     ahorro += r20;
   }
   if (P && quedan > 0) {
-    var ritmo = d > 0.5 ? RES.vari / d : 0, maxDia = Math.max(0, P - total - RES.FX.pend) / quedan;
-    if (proy > P && maxDia < 1) rec.push(['🎯', 'Ya no te queda presupuesto este mes', 'Evita compras prescindibles hasta fin de mes. Hoy vas en ' + $f(ritmo) + ' al día.']);
-    else if (proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="wr monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
-    else { var sobra = P - proy; rec.push(['🏦', 'A este ritmo te sobrarán <span class="v monto num">' + $f(sobra) + '</span>', 'Guárdalo apenas termine el mes.']); ahorro += sobra; }
+    var ritmo = RES.ritmo, maxDia = Math.max(0, P - total - RES.FX.pend) / quedan;
+    if (!RES.pocos && proy > P && maxDia < 1) rec.push(['🎯', 'Ya no te queda presupuesto este mes', 'Evita compras prescindibles hasta fin de mes. Hoy vas en ' + $f(ritmo) + ' al día.']);
+    else if (!RES.pocos && proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="wr monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
+    else { var sobra = P - proy; rec.push(['🏦', 'A este ritmo te sobrarán <span class="v monto num">' + $f(sobra) + '</span>', 'Guárdalo apenas termine el mes.']); if (!RES.pocos) ahorro += sobra; }
   }
   var I = +perfil.ingreso || 0;
   if (I) { var finM = I - Math.max(proy, total); rec.unshift(['💰', finM >= 0 ? 'Terminarías el mes con <span class="v monto num">' + $f(finM) + '</span> de tu sueldo' : 'Este mes gastarías <span class="wr monto num">' + $f(-finM) + '</span> más de lo que ganas', finM >= 0 ? 'Es el ' + Math.round(finM / I * 100) + '% de lo que ganas. Apártalo apenas te paguen.' : 'Revisa las compras de abajo para recortar.']); }
@@ -728,7 +735,7 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
   // Datos para gráficos
   var diario = []; for (var i = 0; i < dm; i++) diario.push(0);
   var diarioV = diario.slice();
-  lista.forEach(function (m) { var k = new Date(m.fecha).getDate() - 1; if (k >= 0 && k < dm) { diario[k] += m.monto; if (!FIJAS[catDe(m)]) diarioV[k] += m.monto; } });
+  lista.forEach(function (m) { var k = new Date(m.fecha).getDate() - 1; if (k >= 0 && k < dm) { diario[k] += m.monto; if (!esFijo(m)) diarioV[k] += m.monto; } });
   G3D.datos = { diarioV: diarioV, diario: diario, P: P, dm: dm, dia: dia, proy: proy };
   $('#g3Ref').innerHTML = P ? 'Ideal a hoy <b class="monto num">' + corto(P * dia / dm) + '</b>' : '';
   ESF.set(Object.keys(porC).map(function (c) { return { c: c, v: porC[c] }; }));
@@ -930,8 +937,14 @@ function pintar() {
   var hoy = new Date(), k = hoy.getFullYear() * 12 + hoy.getMonth();
   var dm = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate(), d = hoy.getDate() - 1 + (hoy.getHours() * 60 + hoy.getMinutes()) / 1440;
   var lista = delMes(k), total = lista.reduce(function (s, m) { return s + m.monto; }, 0);
-  var FX = fijosDe(lista, k), vari = total - FX.pag;
-  var P = +perfil.presupuesto || 0, proy = FX.pag + FX.pend + (d > 0.5 ? vari / d * dm : vari), rest = Math.max(1, dm - hoy.getDate() + 1);
+  var P = +perfil.presupuesto || 0;
+  var FX = fijosDe(lista, k), umb = Math.max(150000, P * 0.15);
+  var esUni = function (m) { return !esFijo(m) && m.monto >= umb; }; // compra grande única: no se repite cada día
+  var uni = lista.reduce(function (s, m) { return s + (esUni(m) ? m.monto : 0); }, 0), vari = total - FX.pag - uni;
+  var pocos = d < 5; // primeros días: muy pocos datos para proyectar
+  var antV = delMes(k - 1).reduce(function (s, m) { return s + (esFijo(m) || esUni(m) ? 0 : m.monto); }, 0);
+  var ritmo = pocos ? 0 : vari / d, varProy = pocos ? Math.max(vari, antV) : ritmo * dm;
+  var proy = FX.pag + FX.pend + uni + varProy, rest = Math.max(1, dm - hoy.getDate() + 1);
   $('#mesNombre').textContent = MESES[hoy.getMonth()] + ' ' + hoy.getFullYear();
   $('#hGasto').textContent = $f(total); $('#hPres').textContent = $f(P);
   var pct = P ? total / P : 0, pp = P ? Math.min(1, proy / P) : 0;
@@ -945,14 +958,14 @@ function pintar() {
   $('#kProy').textContent = $f(proy); $('#kProy').className = 'monto num ' + (proy > P ? 'am' : '');
   $('#kDia').textContent = $f(Math.max(0, disp) / rest);
   var I = +perfil.ingreso || 0;
-  RES = { lista: lista, total: total, P: P, proy: proy, dm: dm, d: d, dia: hoy.getDate(), disp: disp, rest: rest, I: I, FX: FX, vari: vari };
+  RES = { lista: lista, total: total, P: P, proy: proy, dm: dm, d: d, dia: hoy.getDate(), disp: disp, rest: rest, I: I, FX: FX, vari: vari, uni: uni, ritmo: ritmo, pocos: pocos };
   var fin = $('#hFin');
   if (I) { var t = I - Math.max(proy, total); fin.className = 'fin tk' + (t < 0 ? ' neg' : ''); fin.innerHTML = '<span class="l">Terminarías el mes con<small>sueldo menos gastos proyectados ›</small></span><b class="monto num">' + $f(t) + '</b>'; }
   else { fin.className = 'fin tk vacio'; fin.innerHTML = '<span class="l">＋ Agrega tu sueldo para ver con cuánto terminas el mes</span>'; }
   var hero = $('#hero'); hero.classList.remove('ambar', 'rojo');
   var av = '';
   if (P && total > P) { hero.classList.add('rojo'); av = '<div class="aviso rojo"><span class="e">⛔</span><span>Superaste tu presupuesto por <b class="monto num">' + $f(total - P) + '</b>.</span></div>'; }
-  else if (P && proy > P * 1.02) { hero.classList.add('ambar'); av = '<div class="aviso"><span class="e">⚠️</span><span>A este ritmo cerrarías el mes en <b class="monto num">' + $f(proy) + '</b>, <b class="monto num">' + $f(proy - P) + '</b> sobre tu presupuesto.</span></div>'; }
+  else if (P && !pocos && proy > P * 1.02) { hero.classList.add('ambar'); av = '<div class="aviso"><span class="e">⚠️</span><span>A este ritmo cerrarías el mes en <b class="monto num">' + $f(proy) + '</b>, <b class="monto num">' + $f(proy - P) + '</b> sobre tu presupuesto.</span></div>'; }
   var DUP = dudosos(lista); window.DUP = DUP;
   // Salto brusco: compara con el último total que viste este mes
   var kS = 'gastos_ult_' + (usuario && usuario.id) + '_' + k, ant = JSON.parse(ls(kS) || 'null');
@@ -1061,7 +1074,7 @@ function hojaKpi(tipo) {
     var porC = {}; r.lista.forEach(function (m) { var c = catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
     var cs = Object.keys(porC).sort(function (a, b) { return porC[b] - porC[a]; }).slice(0, 4);
     abrirHoja('<h3>Gastado en ' + mes + '</h3><div class="hbig">' + M(r.total) + '</div><div class="hsub">' + r.lista.length + ' compras</div>' +
-      '<div class="dl">' + fila('Hoy', M(hoyS)) + fila('Promedio por día (sin fijos)', M(r.d > 0.5 ? r.vari / r.d : r.vari)) + fila('Promedio por compra', M(r.lista.length ? r.total / r.lista.length : 0)) +
+      '<div class="dl">' + fila('Hoy', M(hoyS)) + fila('Promedio por día (sin fijos ni compras grandes)', M(r.pocos ? r.vari / Math.max(1, r.dia) : r.ritmo)) + fila('Promedio por compra', M(r.lista.length ? r.total / r.lista.length : 0)) +
       (big ? fila('Compra más grande', esc(big.comercio || 'Compra') + ' · ' + M(big.monto)) : '') + '</div>' +
       '<div class="lbl" style="margin:6px 0 4px">Dónde se fue</div><div class="dl">' + cs.map(function (c) { return '<div class="tk" data-kcat="' + esc(c) + '"><span>' + emo(c) + ' ' + esc(c) + ' ›</span><b>' + M(porC[c]) + '</b></div>'; }).join('') + '</div>' +
       '<div class="g"><button class="btn" id="kMovs">Ver y editar movimientos</button><button class="btn sec" id="kNuevo">+ Agregar gasto</button>' + btnAct + '</div>');
@@ -1069,9 +1082,9 @@ function hojaKpi(tipo) {
     $('#kNuevo').onclick = function () { hojaMov(null); };
     $$('[data-kcat]').forEach(function (x) { x.onclick = function () { cerrarHoja(); abrirCat(x.dataset.kcat); }; });
   } else if (tipo === 'proy') {
-    var dif = r.P - r.proy, maxDia = quedan > 0 ? Math.max(0, r.P - r.total - r.FX.pend) / quedan : 0; ritmo = r.d > 0.5 ? r.vari / r.d : r.vari;
-    abrirHoja('<h3>Proyección a fin de mes</h3><div class="hbig">' + M(r.proy) + '</div><div class="hsub">tus gastos fijos + tu ritmo del día a día</div>' +
-      '<div class="dl">' + fila('Gastos fijos (arriendo, estudios, préstamo)', M(r.FX.pag)) + (r.FX.pend ? fila('Fijos que aún faltan', M(r.FX.pend)) : '') + fila('Gastos del día a día', M(r.vari)) + fila('Ritmo del día a día', M(ritmo) + ' al día') +
+    var dif = r.P - r.proy, maxDia = quedan > 0 ? Math.max(0, r.P - r.total - r.FX.pend) / quedan : 0; ritmo = r.pocos ? r.vari / Math.max(1, r.dia) : r.ritmo;
+    abrirHoja('<h3>Proyección a fin de mes</h3><div class="hbig">' + M(r.proy) + '</div><div class="hsub">tus gastos fijos + tu ritmo del día a día' + (r.pocos ? ' · aún pocos días, estimado con el mes pasado' : '') + '</div>' +
+      '<div class="dl">' + fila('Gastos fijos (arriendo, estudios, préstamo)', M(r.FX.pag)) + (r.FX.pend ? fila('Fijos que aún faltan', M(r.FX.pend)) : '') + (r.uni ? fila('Compras grandes (una sola vez)', M(r.uni)) : '') + fila('Gastos del día a día', M(r.vari)) + fila('Ritmo del día a día', M(ritmo) + ' al día') +
       (r.P ? fila(dif >= 0 ? 'Te sobrarían' : 'Te pasarías por', '<span class="' + (dif >= 0 ? 'up' : 'dn') + '">' + M(Math.abs(dif)) + '</span>') : '') +
       (r.P && quedan > 0 ? fila('Para no pasarte', 'máx. ' + M(maxDia) + ' al día') : '') + '</div>' +
       '<div class="g"><button class="btn sec" id="kPres">Cambiar presupuesto</button>' + btnAct + '</div>');
