@@ -658,7 +658,23 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
   }
   var porC = {}; lista.forEach(function (m) { var c = catDe(m); porC[c] = (porC[c] || 0) + m.monto; });
   var subs = porC['Suscripciones'] || 0;
-  if (subs) { rec.push(['🔁', 'Suscripciones: <span class="wr monto num">' + $f(subs) + '</span> al mes = <span class="monto num">' + $f(subs * 12) + '</span> al año', 'Cancela las que no uses y ahorras eso completo.']); ahorro += subs * 0.5; }
+  if (subs) {
+    var subN = {}; lista.forEach(function (m) { if (catDe(m) === 'Suscripciones') { var n = (m.comercio || 'Compra').replace(/^(MERPAGO|TUU|SUMUP|MP|DLO|PAYU)\*/i, '').trim(); n = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); subN[n] = (subN[n] || 0) + m.monto; } });
+    var subL = Object.keys(subN).sort(function (a, b) { return subN[b] - subN[a]; });
+    rec.push(['🔁', subL.length + (subL.length === 1 ? ' suscripción: ' : ' suscripciones: ') + '<span class="wr monto num">' + $f(subs) + '</span> al mes = <span class="monto num">' + $f(subs * 12) + '</span> al año',
+      subL.slice(0, 6).map(function (n) { return esc(n) + ' <span class="monto num">' + $f(subN[n]) + '</span>'; }).join(' · ') + (subL.length > 6 ? ' · …' : '') + '. Cancela las que no uses.']);
+    ahorro += subs * 0.5;
+  }
+  // Gasto distinto a lo normal: cada categoría vs el mes pasado hasta el mismo día
+  var hoyK = hoy.getFullYear() * 12 + hoy.getMonth(), antC = {};
+  delMes(hoyK - 1).forEach(function (m) { if (new Date(m.fecha).getDate() <= dia && !FIJAS[catDe(m)]) { var c = catDe(m); antC[c] = (antC[c] || 0) + m.monto; } });
+  var difs = Object.keys(porC).filter(function (c) { return !FIJAS[c] && antC[c] && porC[c] - antC[c] >= 20000 && porC[c] >= antC[c] * 1.3; })
+    .sort(function (a, b) { return (porC[b] - antC[b]) - (porC[a] - antC[a]); });
+  if (difs[0]) {
+    var c1 = difs[0], pc1 = Math.round((porC[c1] / antC[c1] - 1) * 100);
+    rec.push(['📈', 'En ' + esc(c1) + ' llevas <b>' + (pc1 > 300 ? 'mucho' : pc1 + '%') + ' más</b> que el mes pasado a esta fecha',
+      'Este mes <span class="monto num">' + $f(porC[c1]) + '</span> vs <span class="monto num">' + $f(antC[c1]) + '</span> al ' + dia + ' de ' + MESES[(hoy.getMonth() + 11) % 12] + '.']);
+  }
   var cs = Object.keys(porC).filter(function (c) { return PRESC[c] && c !== 'Suscripciones'; }).sort(function (a, b) { return porC[b] - porC[a]; });
   if (cs[0] && total) {
     var c0 = cs[0], pc = Math.round(porC[c0] / total * 100), r20 = porC[c0] * 0.2;
@@ -667,7 +683,8 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
   }
   if (P && quedan > 0) {
     var ritmo = d > 0.5 ? RES.vari / d : 0, maxDia = Math.max(0, P - total - RES.FX.pend) / quedan;
-    if (proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="wr monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
+    if (proy > P && maxDia < 1) rec.push(['🎯', 'Ya no te queda presupuesto este mes', 'Evita compras prescindibles hasta fin de mes. Hoy vas en ' + $f(ritmo) + ' al día.']);
+    else if (proy > P) rec.push(['🎯', 'Para cerrar dentro del presupuesto gasta máximo <span class="wr monto num">' + $f(maxDia) + '</span> al día', 'Hoy vas en ' + $f(ritmo) + ' al día.']);
     else { var sobra = P - proy; rec.push(['🏦', 'A este ritmo te sobrarán <span class="v monto num">' + $f(sobra) + '</span>', 'Guárdalo apenas termine el mes.']); ahorro += sobra; }
   }
   var I = +perfil.ingreso || 0;
@@ -1243,7 +1260,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202611291900';
+var VERSION = '202612010100';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
