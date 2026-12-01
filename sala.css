@@ -1,0 +1,49 @@
+/* ===== Salas 3D: cada módulo es una habitación; al cambiar de pestaña la cámara avanza ===== */
+#sala{position:fixed;inset:0;z-index:-2;overflow:hidden;perspective:520px;perspective-origin:50% 38%;pointer-events:none;background:#050608}
+#sala .mundo{position:absolute;left:50%;top:38%;width:0;height:0;transform-style:preserve-3d;transform:translateZ(var(--z,0px));transition:transform 1.05s cubic-bezier(.65,0,.25,1)}
+#sala .p{position:absolute;left:-210px;width:420px;height:3600px;transform-style:preserve-3d;
+  background:
+    linear-gradient(0deg,rgba(5,6,8,.95),rgba(5,6,8,0) 22%),
+    repeating-linear-gradient(0deg,rgba(141,184,240,.16) 0 1.5px,transparent 1.5px 90px),
+    repeating-linear-gradient(90deg,rgba(141,184,240,.16) 0 1.5px,transparent 1.5px 84px),
+    linear-gradient(180deg,#0d1522,#080b11)}
+#sala .piso{top:0;transform:translate3d(0,240px,380px) rotateX(-90deg);transform-origin:50% 0;
+  background:
+    linear-gradient(0deg,rgba(5,6,8,.95),rgba(5,6,8,0) 22%),
+    radial-gradient(60% 40% at 50% 100%,rgba(77,143,229,.22),transparent 70%),
+    repeating-linear-gradient(0deg,rgba(141,184,240,.13) 0 1.5px,transparent 1.5px 90px),
+    repeating-linear-gradient(90deg,rgba(141,184,240,.13) 0 1.5px,transparent 1.5px 84px),
+    linear-gradient(180deg,#0b111b,#06080c)}
+#sala .techo{top:0;transform:translate3d(0,-240px,380px) rotateX(-90deg);transform-origin:50% 0;
+  background:
+    linear-gradient(0deg,rgba(5,6,8,.95),rgba(5,6,8,0) 22%),
+    linear-gradient(90deg,transparent 0 140px,rgba(5,6,8,0) 140px 280px,transparent 280px),
+    repeating-linear-gradient(0deg,rgba(141,184,240,.14) 0 1.5px,transparent 1.5px 90px),
+    repeating-linear-gradient(90deg,rgba(141,184,240,.14) 0 1.5px,transparent 1.5px 84px),
+    linear-gradient(180deg,#0d1522,#080b11)}
+#sala .techo::after{content:"";position:absolute;top:0;bottom:0;left:150px;right:150px;
+  background:linear-gradient(0deg,rgba(5,6,8,1),rgba(5,6,8,0) 25%),repeating-linear-gradient(0deg,transparent 0 22px,rgba(205,225,255,.85) 22px 64px,transparent 64px 90px);
+  filter:drop-shadow(0 0 14px rgba(141,184,240,.9))}
+#sala .piso::after{content:"";position:absolute;top:0;bottom:0;left:150px;right:150px;
+  background:linear-gradient(0deg,rgba(5,6,8,1),rgba(5,6,8,0) 30%),repeating-linear-gradient(0deg,transparent 0 22px,rgba(141,184,240,.12) 22px 64px,transparent 64px 90px);filter:blur(3px)}
+#sala .izq,#sala .der{left:0;top:0;width:3600px;height:480px;transform-origin:0 0;
+  background:
+    linear-gradient(270deg,rgba(5,6,8,.97),rgba(5,6,8,0) 25%),
+    linear-gradient(0deg,rgba(77,143,229,.10),transparent 30%,transparent 70%,rgba(141,184,240,.10)),
+    repeating-linear-gradient(90deg,rgba(141,184,240,.15) 0 1.5px,transparent 1.5px 90px),
+    repeating-linear-gradient(0deg,rgba(141,184,240,.15) 0 1.5px,transparent 1.5px 80px),
+    linear-gradient(90deg,#101a2a,#080b11)}
+#sala .izq{transform:translate3d(-210px,-240px,380px) rotateY(90deg)}
+#sala .der{transform:translate3d(210px,-240px,380px) rotateY(90deg)}
+#sala .fondo{position:absolute;left:-210px;top:-240px;width:420px;height:480px;transform:translateZ(-3600px);
+  background:radial-gradient(50% 45% at 50% 50%,rgba(77,143,229,.35),transparent 70%),#05070b}
+#sala .neblina{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,8,.9),rgba(5,6,8,0) 18%),radial-gradient(70% 55% at 50% 38%,transparent 30%,rgba(5,6,8,.85) 100%)}
+#sala .destello{position:absolute;inset:0;background:radial-gradient(40% 30% at 50% 38%,rgba(141,184,240,.35),transparent 70%);opacity:0;transition:opacity .5s}
+#sala.viaje .destello{opacity:1}
+/* el contenido llega desde el fondo de la sala */
+.vista.on{animation:adentro .7s cubic-bezier(.2,.9,.25,1)}
+@keyframes adentro{from{opacity:0;transform:perspective(900px) translateZ(-240px) translateY(30px)}to{opacity:1;transform:none}}
+#fondoVivo{opacity:.22}
+@media(prefers-reduced-motion:reduce){#sala .mundo{transition:none}}
+body{background:transparent!important}
+html{background:#050608}

@@ -250,6 +250,8 @@ body.sin-sesion #barra{display:none}
 @keyframes cartBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="vidrio.css?v=1">
+<link rel="stylesheet" href="sala.css?v=1">
 </head>
 <body>
 <canvas id="fondoVivo" aria-hidden="true"></canvas>
@@ -257,7 +259,7 @@ body.sin-sesion #barra{display:none}
 <!-- Login -->
 <section id="login">
   <div class="login">
-    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#8db8f0" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 9.5h19M6.5 15h4"/></svg></div>
+    <div class="logo"><img src="icono-180.png" alt=""></div>
     <h1>Gastos</h1>
     <p>Tu mes, bajo control.</p>
     <div class="inst" id="instIOS"><div><span class="k">1</span>Toca <b>Compartir</b> <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 15V3M8 7l4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg> → <b>Agregar a inicio</b></div><div style="margin-top:6px"><span class="k">2</span>Abre <b>Gastos</b> desde tu pantalla de inicio</div></div>
@@ -1400,7 +1402,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612010200';
+var VERSION = '202612010300';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
@@ -1413,5 +1415,7 @@ DB.iniciar().then(function (ok) {
 })();
 </script>
 <script src="fondo.js"></script>
+<script src="vidrio.js?v=1"></script>
+<script src="sala.js?v=1"></script>
 </body>
 </html>
