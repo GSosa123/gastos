@@ -503,7 +503,7 @@ body.sin-sesion #barra{display:none}
 <input type="file" id="inCartola" accept=".pdf,.xls,.xlsx,.csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple hidden>
 <script src="config.js"></script>
 <script src="cartola.js?v=1"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="lib/supabase.js"></script>
 <script>
 (function () {
 'use strict';
@@ -1566,7 +1566,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612011700';
+var VERSION = '202612012110';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
