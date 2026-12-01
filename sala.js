@@ -15,9 +15,7 @@
 
   // Navegador discreto: ‹  ● ○ ○ ○ Sala  ›
   var nav = document.createElement('nav'); nav.id = 'nave';
-  nav.innerHTML = '<button class="nv-a" aria-label="Sala anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>' +
-    '<div class="nv-c"><div class="nv-p">' + SALAS.map(function (n, i) { return '<button data-sala="' + i + '" aria-label="' + n + '"></button>'; }).join('') + '</div><span class="nv-n"></span></div>' +
-    '<button class="nv-s" aria-label="Avanzar a la siguiente sala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>';
+  nav.innerHTML =     '<div class="nv-c"><div class="nv-p">' + SALAS.map(function (n, i) { return '<button data-sala="' + i + '" aria-label="' + n + '"></button>'; }).join('') + '</div><span class="nv-n"></span></div>';
   document.body.appendChild(nav);
   function marcar(i) {
     nav.querySelectorAll('[data-sala]').forEach(function (b, j) { b.classList.toggle('on', j === i); });
@@ -48,8 +46,6 @@
     }, 1180);
   }
   window.viajarSala = viajar;
-  nav.querySelector('.nv-s').onclick = function () { viajar(sig(actual), 1); };
-  nav.querySelector('.nv-a').onclick = function () { viajar((actual + SALAS.length - 1) % SALAS.length, -1); };
   nav.querySelectorAll('[data-sala]').forEach(function (b) { b.onclick = function () { viajar(+b.dataset.sala); }; });
 
   // Si la app cambia de sala por su cuenta (p. ej. "Ver todos"), sincroniza
