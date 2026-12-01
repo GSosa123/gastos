@@ -1,0 +1,52 @@
+/* ===== Vidrio flotante 3D (estilo visionOS) ===== */
+:root{--glass:linear-gradient(155deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 42%,rgba(141,184,240,.035));--rim:linear-gradient(150deg,rgba(255,255,255,.42),rgba(255,255,255,.06) 30%,rgba(141,184,240,.05) 65%,rgba(141,184,240,.28))}
+body{background:radial-gradient(700px 480px at 90% -8%,rgba(77,143,229,.22),transparent 62%),radial-gradient(520px 420px at -10% 38%,rgba(47,111,199,.13),transparent 60%),radial-gradient(460px 380px at 110% 78%,rgba(233,185,73,.06),transparent 60%),var(--bg)}
+/* orbes de luz detrás del vidrio */
+.w::before,.w::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(60px);pointer-events:none;animation:orbe 18s ease-in-out infinite alternate}
+.w::before{width:300px;height:300px;top:12%;right:-90px;background:rgba(77,143,229,.22)}
+.w::after{width:240px;height:240px;bottom:14%;left:-80px;background:rgba(47,111,199,.16);animation-delay:-9s}
+@keyframes orbe{to{transform:translate(-40px,60px) scale(1.15)}}
+/* tarjetas = paneles de vidrio */
+.card{background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(170%) brightness(1.08);backdrop-filter:blur(26px) saturate(170%) brightness(1.08);border:0;border-radius:26px;box-shadow:0 30px 60px -22px rgba(0,0,0,.85),0 10px 24px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.03);transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.9,.25,1),opacity .7s}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.card>.brillo{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden}
+.card>.brillo::after{content:"";position:absolute;top:-60%;left:var(--bx,-30%);width:55%;height:220%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);transition:left .25s}
+/* entrada flotante en 3D al hacer scroll */
+.card.v3{opacity:0;transform:perspective(1200px) translateY(34px) rotateX(14deg) scale(.97)}
+.card.v3.in{opacity:1;transform:none}
+/* héroe con inclinación 3D */
+.hero,.card.hero.v3.in{transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.hero::after{background:radial-gradient(closest-side,rgba(77,143,229,.28),transparent)}
+.hero .gasto{font-weight:700;letter-spacing:-.045em;filter:drop-shadow(0 0 22px rgba(141,184,240,.35));background:linear-gradient(180deg,#fff 30%,#b9cfee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .gasto .cur{font-size:.55em;vertical-align:.38em;margin-right:2px;opacity:.7}
+.oculto .hero .gasto{-webkit-text-fill-color:#ebedef;filter:blur(9px)}
+.lbl{text-transform:uppercase;letter-spacing:.09em;font-size:11px;font-weight:700;color:var(--mut2)}
+.h2{text-transform:uppercase;letter-spacing:.1em;font-size:11.5px}
+.h2 button,.h2 small{text-transform:none;letter-spacing:0}
+/* barra con brillo que recorre */
+.barra{height:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.barra .f{overflow:hidden}
+.barra .f::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:barrido 3.2s 1.2s ease-in-out infinite}
+.barra .f::before{content:"";position:absolute;right:-1px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgba(141,184,240,.9);z-index:1}
+@keyframes barrido{60%,100%{transform:translateX(100%)}}
+/* mini paneles: vidrio dentro del vidrio */
+.kpi{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 18px -10px rgba(0,0,0,.7);transform:translateZ(18px)}
+.kpi b{font-weight:650;letter-spacing:-.03em}
+.fin b,.ahorro-top b{text-shadow:0 0 18px currentColor}
+.kpi .lbl{text-transform:none;letter-spacing:.01em;font-size:11.5px;font-weight:600}
+.fin{transform:translateZ(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.estado-chip{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.mov .e,.cat .e,.reco .e{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.mini i{background:linear-gradient(90deg,#2f6fc7,var(--acc2));box-shadow:0 0 8px rgba(77,143,229,.6)}
+.ic{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px -6px rgba(0,0,0,.7);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.hd h1{font-weight:750;letter-spacing:-.04em}
+/* barra inferior: más vidrio */
+#barra{background:linear-gradient(180deg,rgba(40,48,62,.55),rgba(14,18,26,.7));border:0;box-shadow:0 20px 40px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1)}
+.hoja{background:linear-gradient(180deg,rgba(40,44,52,.82),rgba(16,17,20,.94));-webkit-backdrop-filter:blur(40px) saturate(170%);backdrop-filter:blur(40px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.btn{background:linear-gradient(180deg,#5d9cf0,#3b7bd6);box-shadow:0 10px 28px -6px rgba(77,143,229,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+/* login */
+.logo{width:96px;height:96px;border-radius:26px;background:none;border:0;box-shadow:0 24px 60px rgba(77,143,229,.35);overflow:hidden;animation:flota 6s ease-in-out infinite}
+.logo img{width:100%;height:100%;display:block}
+@keyframes flota{50%{transform:translateY(-6px) rotateX(8deg)}}
+.campo{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+@media(prefers-reduced-motion:reduce){.card.v3{opacity:1;transform:none}.hero{transform:none}}

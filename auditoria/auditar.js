@@ -78,22 +78,22 @@ async function probar(nombre, disp) {
       const noC = await reg('/rest/v1/rpc/registrar', { monto: '850000', comercio: 'PAGO DE TU TARJETA', origen: 'correo', ref: 'aud-p-' + Date.now() });
       noC === 'ignorado' ? bien(`${nombre}: un pago de tarjeta por correo no cuenta como gasto`) : falla(`${nombre}: un pago de tarjeta por correo se contó como gasto (${JSON.stringify(noC)})`);
       await pag.reload({ waitUntil: 'networkidle' }); await pag.waitForSelector('#app:not([hidden])', { timeout: 15000 });
-      await pag.click('#barra button[data-tab="0"]'); await pag.waitForTimeout(1500);
+      await pag.click('#nave [data-sala=\"0\"]'); await pag.waitForTimeout(1300); await pag.waitForTimeout(1500);
       const txt = await pag.textContent('#v-inicio');
       for (const [k, d] of [['Supermercado', 'categoría automática'], ['Vivienda', 'gasto fijo (arriendo)'], ['Transporte', 'categoría Transporte']]) if (!txt.includes(k)) falla(`${nombre}: no aparece ${d} en Inicio`);
       if (!/Terminarías el mes con|más de lo que ganas/.test(txt)) falla(`${nombre}: no aparece con cuánto terminas el mes (sueldo)`); else bien(`${nombre}: categorías, fijos y sueldo se ven en Inicio`);
       if (!/\$?418\.490|418\.490/.test(txt)) falla(`${nombre}: el total del mes no cuadra (esperado $418.490)`);
       if (/parecen? repetido/.test(txt)) falla(`${nombre}: la app marca como repetidas compras que no lo son`);
       await pag.screenshot({ path: `capturas/${nombre}-4-inicio.png`, fullPage: true });
-      await pag.click('#barra button[data-tab="3"]'); await pag.waitForTimeout(600);
+      await pag.click('#nave [data-sala=\"3\"]'); await pag.waitForTimeout(1300); await pag.waitForTimeout(600);
       if (!/500\.000/.test(await pag.inputValue('#inPres'))) falla(`${nombre}: el presupuesto de la bienvenida no quedó guardado`);
       // Ocultar montos con 👁️
-      await pag.click('#barra button[data-tab="0"]'); await pag.waitForTimeout(400);
+      await pag.click('#nave [data-sala=\"0\"]'); await pag.waitForTimeout(1300); await pag.waitForTimeout(400);
       await pag.click('#v-inicio [data-ojo]');
       (await pag.evaluate(() => document.body.classList.contains('oculto'))) ? bien(`${nombre}: 👁️ oculta los montos`) : falla(`${nombre}: el 👁️ no oculta los montos`);
       await pag.click('#v-inicio [data-ojo]');
       // Agregar un gasto a mano y cambiar la categoría de una compra
-      await pag.click('#barra button[data-tab="1"]'); await pag.waitForTimeout(500);
+      await pag.click('#nave [data-sala=\"1\"]'); await pag.waitForTimeout(1300); await pag.waitForTimeout(500);
       await pag.click('#v-movs [data-nuevo]');
       await pag.waitForSelector('#eMonto', { timeout: 5000 });
       await pag.fill('#eMonto', '3000'); await pag.fill('#eCom', 'KIOSKO AUDITORIA'); await pag.click('#hCats [data-cat="Comida"]'); await pag.click('#eOk');
@@ -104,7 +104,7 @@ async function probar(nombre, disp) {
       await pag.waitForSelector('#hCats', { timeout: 5000 });
       await pag.click('#hCats [data-cat="Ocio"]'); await pag.click('#eOk'); await pag.waitForTimeout(1500);
       await pag.reload({ waitUntil: 'networkidle' }); await pag.waitForSelector('#app:not([hidden])', { timeout: 15000 });
-      await pag.click('#barra button[data-tab="0"]'); await pag.waitForTimeout(1500);
+      await pag.click('#nave [data-sala=\"0\"]'); await pag.waitForTimeout(1300); await pag.waitForTimeout(1500);
       /Ocio/.test(await pag.textContent('#v-inicio')) ? bien(`${nombre}: cambiar categoría queda guardado`) : falla(`${nombre}: cambiar la categoría de una compra no quedó guardado`);
     }
     jwt = await pag.evaluate(() => { for (const k of Object.keys(localStorage)) if (/auth-token/.test(k)) return JSON.parse(localStorage[k]).access_token; });
@@ -112,7 +112,7 @@ async function probar(nombre, disp) {
   } catch (e) { falla(`${nombre}: ${e.message.split('\n')[0]}`); await pag.screenshot({ path: `capturas/${nombre}-error.png` }).catch(() => {}); }
   finally {
     if (jwt) {
-      try { await pag.click('#barra button[data-tab="3"]'); await pag.click('#btnBorrarCta'); await pag.click('#btnBorrarCta'); await pag.waitForSelector('#login.on', { timeout: 10000 }); bien(`${nombre}: Eliminar mi cuenta funciona`); jwt = null; }
+      try { await pag.click('#nave [data-sala=\"3\"]'); await pag.waitForTimeout(1300); await pag.click('#btnBorrarCta'); await pag.click('#btnBorrarCta'); await pag.waitForSelector('#login.on', { timeout: 10000 }); bien(`${nombre}: Eliminar mi cuenta funciona`); jwt = null; }
       catch (e) { falla(`${nombre}: el botón Eliminar mi cuenta no funcionó`); }
     }
     if (jwt) { const d = await api('/rest/v1/rpc/borrar_mi_cuenta', { method: 'POST', body: '{}' }, jwt); if (!d.ok) falla(`${nombre}: no se pudo borrar la cuenta de prueba (${d.status})`); else bien(`${nombre}: cuenta de prueba borrada`); }
