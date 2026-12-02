@@ -71,10 +71,19 @@ async function probar(nombre, disp) {
       await reg('/rest/v1/rpc/registrar', { monto: '5.500', comercio: 'UBER TRIP' });
       const malo = await reg('/rest/v1/rpc/registrar', { monto: 'abc', comercio: 'X' });
       if (malo !== 'monto inválido') falla(`${nombre}: acepta montos inválidos (${JSON.stringify(malo)})`);
-      // Conectar con Google: el servidor debe encontrar al usuario por su clave (Google rechaza el código falso => g=google)
-      const rG = await fetch(URL_DB + '/functions/v1/gmail?a=volver&code=falso&state=' + token, { redirect: 'manual' });
-      const gq = ((rG.headers.get('location') || '').match(/[?&]g=(\w+)/) || [])[1];
-      gq === 'google' ? bien(`${nombre}: Conectar con Google encuentra la cuenta en el servidor`) : falla(`${nombre}: Conectar con Google falla en el servidor (g=${gq || rG.status})`);
+      // Conectar con Google: el enlace lleva un código de un solo uso (no la clave personal).
+      // El servidor debe aceptarlo una vez (Google rechaza el código falso => g=google) y rechazar la clave personal y el reuso.
+      const gDest = async (st) => { const r = await fetch(URL_DB + '/functions/v1/gmail?a=volver&code=falso&state=' + st, { redirect: 'manual' }); return ((r.headers.get('location') || '').match(/[?&]g=(\w+)/) || [])[1] || String(r.status); };
+      const estado = await pag.evaluate(() => DB.gmailEstado()).catch(() => null);
+      if (!estado) falla(`${nombre}: Conectar con Google no pudo crear su código de un solo uso`);
+      else {
+        const g1 = await gDest(estado);
+        g1 === 'google' ? bien(`${nombre}: Conectar con Google encuentra la cuenta en el servidor`) : falla(`${nombre}: Conectar con Google falla en el servidor (g=${g1})`);
+        const g2 = await gDest(estado);
+        g2 === 'sinperfil' ? bien(`${nombre}: el código de Conectar sirve una sola vez`) : falla(`${nombre}: el código de Conectar se pudo reusar (g=${g2})`);
+      }
+      const g3 = await gDest(token);
+      g3 === 'sinperfil' ? bien(`${nombre}: la clave personal ya no sirve para Conectar con Google`) : falla(`${nombre}: la clave personal sirve para Conectar con Google (g=${g3})`);
       const noC = await reg('/rest/v1/rpc/registrar', { monto: '850000', comercio: 'PAGO DE TU TARJETA', origen: 'correo', ref: 'aud-p-' + Date.now() });
       noC === 'ignorado' ? bien(`${nombre}: un pago de tarjeta por correo no cuenta como gasto`) : falla(`${nombre}: un pago de tarjeta por correo se contó como gasto (${JSON.stringify(noC)})`);
       await pag.reload({ waitUntil: 'networkidle' }); await pag.waitForSelector('#app:not([hidden])', { timeout: 15000 });
