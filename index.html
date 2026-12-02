@@ -64,12 +64,14 @@ input,select{font:inherit;color:var(--tx)}
 .hero.ambar .barra .f{background:linear-gradient(90deg,#b98a25,var(--warn));box-shadow:0 0 18px rgba(233,185,73,.4)}
 .hero.rojo .barra .f{background:linear-gradient(90deg,#b8443f,var(--dn));box-shadow:0 0 18px rgba(236,106,100,.45)}
 .leyenda{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut2)}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
-.kpi{padding:10px 10px 9px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
-.kpi b{display:block;font-size:16px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi .lbl{font-size:11px}
+.kpis{display:flex;flex-direction:column;margin-top:16px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);overflow:hidden}
+.kpi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer}
+.kpi+.kpi{border-top:1px solid var(--line)}
+.kpi b{font-size:17px;font-weight:700;white-space:nowrap}
+.kpi .lbl{font-size:13px;color:var(--mut)}
+.nota-t{font-size:11.5px;color:var(--mut2);margin-top:8px}
 .fin{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(79,195,145,.12),rgba(79,195,145,.03));border:1px solid rgba(79,195,145,.25)}.fin .l{font-size:12px;color:var(--mut)}.fin .l small{display:block;font-size:11px;color:var(--mut2);margin-top:1px}.fin b{font-size:20px;font-weight:800;color:var(--up);white-space:nowrap}.fin.neg{background:linear-gradient(90deg,rgba(236,106,100,.14),rgba(236,106,100,.03));border-color:rgba(236,106,100,.3)}.fin.neg b{color:var(--dn)}.fin.vacio{background:rgba(255,255,255,.035);border:1px dashed var(--line2)}.fin.vacio .l{color:var(--acc)}
-.kpi .lbl::after{content:"›";float:right;opacity:.45;font-size:13px;line-height:11px}
+.kpi .lbl::after{content:" ›";opacity:.45}
 .tk{cursor:pointer;transition:transform .15s,background .2s}.tk:active{transform:scale(.97)}
 .de.tk::after{content:" ✎";font-size:12px;opacity:.5}
 .dl{display:grid;gap:0;margin:2px 0 6px}.dl>div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}.dl>div:first-child{border-top:0}.dl span{color:var(--mut)}.dl b{font-weight:600;text-align:right}.dl b span{color:inherit}.dl b .up{color:var(--up)}.dl b .dn{color:var(--dn)}
@@ -326,15 +328,27 @@ body.sin-sesion #barra{display:none}
       <div class="barra"><div class="p" id="hBarP"></div><div class="f" id="hBar"></div><div class="hoy" id="hHoy"></div></div>
       <div class="leyenda"><span id="hPct">0%</span><span id="hDias"></span></div>
       <div class="kpis">
-        <div class="kpi tk" data-kpi="disp"><div class="lbl">Disponible</div><b class="monto num" id="kDisp">$0</b></div>
-        <div class="kpi tk" data-kpi="proy"><div class="lbl">Proyección</div><b class="monto num" id="kProy">$0</b></div>
-        <div class="kpi tk" data-kpi="dia"><div class="lbl">Por día</div><b class="monto num" id="kDia">$0</b></div>
+        <div class="kpi tk" data-kpi="disp"><span class="lbl">Disponible</span><b class="monto num" id="kDisp">$0</b></div>
+        <div class="kpi tk" data-kpi="proy"><span class="lbl">Proyección</span><b class="monto num" id="kProy">$0</b></div>
+        <div class="kpi tk" data-kpi="dia"><span class="lbl">Por día</span><b class="monto num" id="kDia">$0</b></div>
       </div>
       <div class="fin tk" data-kpi="ing" id="hFin"></div>
-      <div class="g3h"><span>Evolución del mes</span><span id="g3Ref"></span></div><div class="g3d" id="g3d"><canvas></canvas></div><div class="ley3d"><span><b style="background:var(--acc)"></b>Acumulado</span><span><b style="background:rgba(255,255,255,.5)"></b>Proyección</span><span><b style="background:rgba(77,143,229,.35)"></b>Gasto del día</span><span><b style="background:var(--dn)"></b>Día alto</span></div>
       <div id="hAviso"></div>
       <button class="nota-i" data-pop="pop1"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg>Cómo se calcula</button>
-      <p class="pop" id="pop1">Toca cualquier monto para ver el detalle o cambiar tu presupuesto. En el gráfico, la línea azul es lo que llevas gastado y la punteada es cómo cerrarías el mes a este ritmo. "Por día" es lo que puedes gastar cada día que queda.</p>
+      <p class="pop" id="pop1">Toca cualquier monto para ver el detalle o cambiar tu presupuesto. "Proyección" es cómo cerrarías el mes a este ritmo y "Por día" es lo que puedes gastar cada día que queda.</p>
+    </article>
+
+    <article class="card" id="cardCats">
+      <div class="h2"><span>Por categoría</span></div>
+      <div class="donaw" id="dona"></div>
+      <div class="apilada" id="catBarra"></div>
+      <div id="catTop"></div>
+      <details id="catMas" hidden><summary class="mas">Ver todas <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></summary><div id="catResto"></div></details>
+    </article>
+
+    <article class="card" id="cardEvo">
+      <div class="g3h"><span>Evolución del mes</span><span id="g3Ref"></span></div><div class="g3d" id="g3d"><canvas></canvas></div><div class="ley3d"><span><b style="background:var(--acc)"></b>Acumulado</span><span><b style="background:rgba(255,255,255,.5)"></b>Proyección</span><span><b style="background:rgba(77,143,229,.35)"></b>Gasto del día</span><span><b style="background:var(--dn)"></b>Día alto</span></div>
+      <p class="nota-t">La línea azul es lo que llevas gastado y la punteada, cómo cerrarías el mes a este ritmo.</p>
     </article>
 
     <article class="card plano" id="cardPlano" hidden>
@@ -345,6 +359,7 @@ body.sin-sesion #barra{display:none}
       <div id="plLista"></div>
       <details id="plMas" hidden><summary class="mas">Ver todos <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></summary><div id="plResto"></div></details>
     </article>
+
 
     <article class="card">
       <div class="h2"><span>Ahorro y recomendaciones</span></div>
@@ -357,13 +372,6 @@ body.sin-sesion #barra{display:none}
       <div class="esfera" id="esfera"><canvas></canvas></div>
     </article>
 
-    <article class="card" id="cardCats">
-      <div class="h2"><span>Por categoría</span></div>
-      <div class="donaw" id="dona"></div>
-      <div class="apilada" id="catBarra"></div>
-      <div id="catTop"></div>
-      <details id="catMas" hidden><summary class="mas">Ver todas <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></summary><div id="catResto"></div></details>
-    </article>
 
     <article class="card">
       <div class="h2"><span>Últimos movimientos</span><button data-ir="1">Ver todos</button></div>
@@ -725,7 +733,7 @@ function filaMovCat(m) {
 }
 
 /* ================= Portada gerencial ================= */
-function corto(n) { n = Math.round(n || 0); return n >= 1e6 ? '$' + (n / 1e6).toFixed(1).replace('.', ',') + 'M' : n >= 1000 ? '$' + Math.round(n / 1000) + ' mil' : '$' + n; }
+function corto(n) { n = Math.round(n || 0); if (n < 0) return '-' + corto(-n); return n >= 1e6 ? '$' + (n / 1e6).toFixed(1).replace('.', ',') + 'M' : n >= 1000 ? '$' + Math.round(n / 1000) + ' mil' : '$' + n; }
 var PRESC = { 'Comida': 1, 'Compras': 1, 'Ocio': 1, 'Suscripciones': 1, 'Otros': 1 };
 var COL_CAT = { 'Supermercado': '#4fc391', 'Minimercado': '#7fd9a0', 'Comida': '#e98a49', 'Transporte': '#4d8fe5', 'Compras': '#c46ad9', 'Suscripciones': '#8db8f0', 'Salud': '#ec6a64', 'Hogar y servicios': '#e9b949', 'Ocio': '#5fd3c9', 'Vivienda': '#f0a35e', 'Deudas': '#b07cf0', 'Estudios': '#5fb0e9', 'Otros': '#9aa0a6' };
 var FIJAS = { 'Vivienda': 1, 'Deudas': 1, 'Estudios': 1 };
@@ -745,11 +753,11 @@ function esFijo(m) { return !!(FIJAS[catDe(m)] || fijoIds[m.id]); }
 function pintarGerencial(lista, total, P, proy, dm, d) {
   var hoy = new Date(), dia = hoy.getDate(), quedan = Math.max(0, dm - dia);
   // Estado
-  var ch = $('#hEstado'), txt, cls;
-  if (P && total > P) { cls = 'rj'; txt = 'Te pasaste por ' + corto(total - P); }
-  else if (P && !RES.pocos && proy > P * 1.02) { cls = 'am'; txt = 'Cuidado: cerrarías en ' + corto(proy); }
-  else { cls = 'ok'; txt = P ? 'Vas bien · te sobrarían ' + corto(P - proy) : 'Vas bien'; }
-  var Ii = +perfil.ingreso || 0; if (Ii && !RES.pocos && proy > Ii) { cls = 'rj'; txt = 'Gastarías ' + corto(proy - Ii) + ' más de lo que ganas'; }
+  var ch = $('#hEstado'), txt, cls, sob = P - proy;
+  if (P && total > P) { cls = 'rj'; txt = 'Te pasaste por ' + $f(total - P); }
+  else if (P && proy > P * 1.02) { cls = 'am'; txt = RES.pocos ? 'Podrías pasarte por ' + $f(-sob) + ' · estimado' : 'Cuidado: cerrarías en ' + $f(proy); }
+  else { cls = 'ok'; txt = P ? 'Vas bien · te sobrarían ' + $f(Math.max(0, sob)) : 'Vas bien'; }
+  var Ii = +perfil.ingreso || 0; if (Ii && proy > Ii) { if (!RES.pocos) { cls = 'rj'; txt = 'Gastarías ' + $f(proy - Ii) + ' más de lo que ganas'; } else if (cls === 'ok') { cls = 'am'; txt = 'Podrías gastar más de lo que ganas'; } }
   ch.className = 'estado-chip ' + cls; ch.lastChild.textContent = txt;
 
   // Recomendaciones
