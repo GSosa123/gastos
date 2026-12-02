@@ -1,6 +1,6 @@
 /* Vidrio 3D: tarjetas que flotan al entrar, héroe que se inclina con el dedo, brillo que sigue el toque, montos que cuentan */
 (function () {
-  var reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var reduce = matchMedia('(prefers-reduced-motion:reduce)').matches || window.LITE;
   function prep(c) {
     if (c.__v) return; c.__v = 1;
     var b = document.createElement('i'); b.className = 'brillo'; c.insertBefore(b, c.firstChild);

@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gastos</title>
+<script>
+/* Modo ligero: en celulares de gama baja apaga malla, desenfoques y 3D (el diseño en equipos buenos no cambia) */
+(function(){var d=document.documentElement,l=0,s;try{s=localStorage.getItem('gastos_lite');}catch(e){}
+var q=location.search.match(/[?&]lite=(\d)/);if(q){l=+q[1];try{localStorage.setItem('gastos_lite',l)}catch(e){}}else if(s!==null)l=+s;
+else{var ios=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),m=navigator.deviceMemory,c=navigator.hardwareConcurrency;
+if(!ios&&((m&&m<=4)||(c&&c<=4)))l=1;}
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)l=1;
+window.LITE=!!l;if(l)d.classList.add('lite');
+/* si el equipo anda lento de verdad (menos de 30 cuadros/s), pasa a ligero y lo recuerda */
+if(!l&&!/[?&](demo|lite=)/.test(location.search)&&window.requestAnimationFrame)addEventListener('load',function(){setTimeout(function(){var n=0,t=performance.now(),ok=0;
+(function f(x){if(document.visibilityState!=='visible'){return}n++;if(x-t<2000)requestAnimationFrame(f);else{var fps=n/((x-t)/1000);if(fps<30){window.LITE=true;d.classList.add('lite');try{localStorage.setItem('gastos_lite',1)}catch(e){}window.dispatchEvent(new Event('gastos-lite'))}}})(t);},2500)});
+})();
+</script>
+<style>#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#080808;transition:opacity .25s}#splash img{width:84px;height:84px;border-radius:22px;opacity:.9}#splash.fuera{opacity:0;pointer-events:none}</style>
+<link rel="preconnect" href="https://ormqardcpnmiautpnptg.supabase.co" crossorigin>
 <meta name="theme-color" content="#080808">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -285,8 +300,10 @@ body.sin-sesion #barra{display:none}
 </style>
 <link rel="stylesheet" href="vidrio.css?v=2">
 <link rel="stylesheet" href="sala.css?v=3">
+<link rel="stylesheet" href="lite.css?v=1">
 </head>
 <body>
+<div id="splash"><img src="icono-180.png" alt=""></div>
 <canvas id="fondoVivo" aria-hidden="true"></canvas>
 
 <!-- Login -->
@@ -811,7 +828,7 @@ function pintarGerencial(lista, total, P, proy, dm, d) {
 /* ---- Gráfico de evolución del mes (onda luminosa) ---- */
 var G3D = (function () {
   var box, cv, cx, W, H, dpr, t0 = performance.now(), anim = 0, sel = null, o = { datos: null };
-  function rs() { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+  function rs() { dpr = (window.LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
   function init() {
     box = $('#g3d'); if (!box) return; cv = box.querySelector('canvas'); cx = cv.getContext('2d');
     rs(); window.addEventListener('resize', rs);
@@ -832,9 +849,11 @@ var G3D = (function () {
       cx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, c1y, p2[0] - (p3[0] - p1[0]) / 6, c2y, p2[0], p2[1]);
     }
   }
+  var lastF = 0;
   function loop(t) {
     requestAnimationFrame(loop);
     if (!o.datos || document.hidden || box.offsetParent === null) return;
+    if (window.LITE) { if (t - lastF < 40) return; lastF = t; }
     if (box.clientWidth !== W || box.clientHeight !== H) { rs(); anim = 0; }
     if (!W) return;
     var e = (t - t0) / 1000, D = o.datos, dm = D.dm, oc = document.body.classList.contains('oculto');
@@ -903,7 +922,7 @@ var ESF = (function () {
   var box, cv, cx, W, H, dpr, items = [], sats = [], tt = 0, rx = .3, ry = 0, vx = 0, vy = .004, drag = null, moved = 0, o = {};
   function init() {
     box = $('#esfera'); if (!box) return; cv = box.querySelector('canvas'); cx = cv.getContext('2d');
-    function rs() { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+    function rs() { dpr = (window.LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
     rs(); window.addEventListener('resize', rs);
     box.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; moved = 0; box.setPointerCapture(e.pointerId); });
     box.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy); vy = dx * .006; vx = dy * .006; ry += vy; rx += vx; drag.x = e.clientX; drag.y = e.clientY; });
@@ -920,10 +939,12 @@ var ESF = (function () {
     items = arr.map(function (a, i) { var y = n === 1 ? 0 : 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.39996; return { c: a.c, v: a.v, p: a.v / tot, x: Math.cos(th) * r, y: y, z: Math.sin(th) * r }; });
   };
   var vis = [];
+  var lastE = 0;
   function loop() {
     requestAnimationFrame(loop);
     if (document.hidden || box.offsetParent === null) return;
-    if (box.clientWidth !== W || box.clientHeight !== H) { dpr = Math.min(2, window.devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+    if (window.LITE) { var nw = performance.now(); if (nw - lastE < 40) return; lastE = nw; }
+    if (box.clientWidth !== W || box.clientHeight !== H) { dpr = (window.LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
     if (!W) return;
     tt += .016;
     if (!drag) { vx *= .95; vy = vy * .97 + .0035 * .03; rx += vx; ry += vy; }
@@ -1570,16 +1591,19 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612012125';
+var VERSION = '202612021500';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});
+if ('serviceWorker' in navigator && !DEMO && !navigator.webdriver) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+var splash = function () { var s = $('#splash'); if (s) { s.classList.add('fuera'); setTimeout(function () { s.remove(); }, 300); } }; setTimeout(splash, 8000);
 DB.iniciar().then(function (ok) {
+  splash();
   if (!ok) return mostrarLogin();
   document.body.classList.remove('sin-sesion'); $('#app').hidden = false;
   if (DEMO) $('#tagDemo').hidden = false;
   return DB.cargar().then(function () { return migrarReglas().catch(function () {}); }).then(function () { pintar(); irTab(tabIni); bienvenida(); DB.gmail().then(function (g) { gmailCon = g; pintarGoogle(); avisoGoogle(); }); if (impLink) { irTab(1); importarLista(leerLista(impLink)); } scriptCorreo().then(function (t) { scriptTxt = t; }); });
-}).catch(function (e) { console.error(e); toast('Sin conexión'); });
+}).catch(function (e) { splash(); console.error(e); toast('Sin conexión'); });
 })();
 </script>
 <script src="fondo.js"></script>

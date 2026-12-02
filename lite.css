@@ -1,0 +1,16 @@
+/* Modo ligero (celulares de gama baja): mismo diseño, sin lo que pesa. Se activa solo (ver <head> de index.html). */
+.lite *,.lite *::before,.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;text-shadow:none!important}
+.lite .cart-cargando i{animation:cartBar 1.1s ease-in-out infinite!important}
+.lite .w::before,.lite .w::after{display:none}
+.lite #sala{display:none}
+.lite .card{background:rgba(26,30,38,.94);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.lite .card.v3{opacity:1;transform:none}
+.lite .card::before{display:none}
+.lite #barra{background:rgba(16,22,32,.96);box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.lite .velo{background:rgba(0,0,0,.65)}
+.lite .hoja{background:rgba(22,24,28,1)}
+.lite .toast{background:rgba(30,32,36,.98)}
+.lite .vista.on{opacity:1;transform:none}
+.lite body.viajando .vista.on{opacity:1;transform:none;transition:none}
+.lite *{transition-duration:.12s!important}
+.lite .hoja{transition-duration:.25s!important}
