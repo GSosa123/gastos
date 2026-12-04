@@ -1,7 +1,8 @@
 /* La nave: cada módulo es una sala. Se avanza hacia adentro (portal al final de cada sala, deslizar, o ›) y la cámara vuela por el pasillo. */
 (function () {
   var SALAS = ['Mes', 'Movimientos', 'Conectar', 'Ajustes'];
-  var VIAJE = 1260, reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var VIAJE = 1260, reduce = matchMedia('(prefers-reduced-motion:reduce)').matches || window.LITE;
+  window.addEventListener('gastos-lite', function () { reduce = true; });
   var s = document.createElement('div'); s.id = 'sala'; s.setAttribute('aria-hidden', 'true');
   s.innerHTML = '<div class="mundo"><div class="p piso"></div><div class="p techo"></div><div class="p izq"></div><div class="p der"></div>' +
     '<div class="fondo"></div></div><div class="mundo m2"><div class="puerta" id="pta2"><b></b></div><div class="puerta" id="pta1"><b></b></div></div>' +

@@ -55,7 +55,8 @@ export function leerTexto(asunto: any, cuerpo: any) {
   var s = String(asunto || ''), t = (s + ' · ' + String(cuerpo || '')).replace(/\s+/g, ' ');
   var NO = /transferencia|traspaso|abono|dep[oó]sito|pago (de |a )?(tu |la |su )?tarjeta|pago tc|pago recibido|recibimos tu pago|estado de cuenta|facturaci[oó]n|cupo|saldo|avance|giro|rescate|inversi[oó]n|reverso|devoluci[oó]n/i;
   var SI = /compra|cargo|transacci[oó]n|uso de (tu|su) tarjeta|pagaste|has realizado un pago en/i;
-  if (NO.test(s) || !SI.test(t)) return null;
+  var PROMO = /regalo|cashback|promoci[oó]n|descuento|\bdto\b|oferta|sorteo|concurso|bases legales|participa|abre tu|primera compra|gana |cup[oó]n|black|cyber|cuotas sin inter[eé]s|si no visualizas/i;
+  if (NO.test(s) || PROMO.test(t) || !SI.test(t)) return null;
   if (NO.test(t) && !/compra/i.test(t)) return null;
   var mm = t.match(/(?:compra|cargo|transacci[oó]n|pagaste|pago en|monto)[^$]{0,90}\$\s?([\d.]+(?:,\d{1,2})?)/i) ||
            t.match(/(?:compra|cargo|transacci[oó]n|monto)[^$]{0,90}(?:US\$|USD)\s?([\d.,]+)/i);
@@ -63,6 +64,7 @@ export function leerTexto(asunto: any, cuerpo: any) {
   var c = t.match(/\ben\s+(?:el comercio\s+)?([^\s].{1,45}?)\s+(?:el\s+\d|el d[ií]a|con\s|a las|\d{1,2}[\/-]\d{1,2})/i) ||
           t.match(/comercio:?\s+([^\s].{1,45}?)\s+(?:fecha|monto|el\s|\d)/i);
   var tj = t.match(/(?:\*{2,}|terminada en|t[eé]rmino|XXXX|N[°º]\s?\*+)\s?(\d{4})/i);
+  if (!c && !tj) return null; // un aviso real del banco siempre trae comercio o tarjeta: sin ninguno es publicidad
   return { monto: mm[1], comercio: c ? c[1].trim() : '', tarjeta: tj ? '•••• ' + tj[1] : '' };
 }
 

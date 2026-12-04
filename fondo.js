@@ -179,7 +179,8 @@
     if (now - last < 33) return;  /* ~30 cuadros/s */
     last = now; cuadro(now - t0);
   }
-  function quieto() { return mqQ && mqQ.matches; }
+  function quieto() { return window.LITE || (mqQ && mqQ.matches); }
+  window.addEventListener('gastos-lite', arrancar);
   function arrancar() {
     cancelAnimationFrame(raf); raf = 0; corre = false;
     var m = modo(); cv.style.display = m === 'apagado' ? 'none' : '';
