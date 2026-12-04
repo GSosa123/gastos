@@ -1011,6 +1011,7 @@ function dudosos(lista) {
   return lista.filter(function (g) {
     var cartola = /^bc:/.test(g.ref || '');
     if (g.origen !== 'correo' && !cartola) return false;
+    if (g.origen === 'correo' && !g.comercio && !g.tarjeta && /^gm:/.test(g.ref || '')) return true; // correo sin comercio ni tarjeta = publicidad mal leída
     if (g.origen === 'correo' && (NO_COMPRA.test(g.comercio || '') || g.monto >= 1000000)) return true;
     if (g.monto < 3000) return false; // cafés y propinas iguales suelen ser compras distintas
     var t = new Date(g.fecha).getTime();
@@ -1591,7 +1592,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612021500';
+var VERSION = '202612040430';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});

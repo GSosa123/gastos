@@ -72,7 +72,10 @@ async function probar(nombre, disp) {
       const malo = await reg('/rest/v1/rpc/registrar', { monto: 'abc', comercio: 'X' });
       if (malo !== 'monto inválido') falla(`${nombre}: acepta montos inválidos (${JSON.stringify(malo)})`);
       // Conectar con Google: el servidor debe encontrar al usuario por su clave (Google rechaza el código falso => g=google)
-      const rG = await fetch(URL_DB + '/functions/v1/gmail?a=volver&code=falso&state=' + token, { redirect: 'manual' });
+      // Desde PR #11 el enlace lleva un código de un solo uso (nuevo_estado_gmail), no la clave personal.
+      const jwtG = await pag.evaluate(() => { for (const k of Object.keys(localStorage)) if (/auth-token/.test(k)) return JSON.parse(localStorage[k]).access_token; });
+      const nonce = jwtG ? await (await api('/rest/v1/rpc/nuevo_estado_gmail', { method: 'POST', body: '{}' }, jwtG)).json() : '';
+      const rG = await fetch(URL_DB + '/functions/v1/gmail?a=volver&code=falso&state=' + nonce, { redirect: 'manual' });
       const gq = ((rG.headers.get('location') || '').match(/[?&]g=(\w+)/) || [])[1];
       gq === 'google' ? bien(`${nombre}: Conectar con Google encuentra la cuenta en el servidor`) : falla(`${nombre}: Conectar con Google falla en el servidor (g=${gq || rG.status})`);
       const noC = await reg('/rest/v1/rpc/registrar', { monto: '850000', comercio: 'PAGO DE TU TARJETA', origen: 'correo', ref: 'aud-p-' + Date.now() });
