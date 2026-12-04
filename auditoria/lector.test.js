@@ -19,6 +19,8 @@ const casos = [
   ['Aviso de uso', 'Tu cupo disponible es $3.500.000 al 28/11', null],
   ['Comprobante de pago', 'Pago de tu tarjeta de crédito por $1.500.000 realizado con éxito', null],
   ['Abono recibido', 'Recibiste un abono por $2.000.000', null],
+  ['🎁 $30mil de regalo en tu primera compra', 'Abre tu CMR y te devolvemos para tu primera compra en Falabella. Participan quienes realicen una unica compra por un monto igual o superior a $30.000 en Falabella', null],
+  ['Compra', 'Compra por $30.000', null],
   ['Estado de cuenta', 'Tu estado de cuenta: monto facturado $640.000', null],
 ];
 for (const [a, c, esp] of casos) {
