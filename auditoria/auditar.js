@@ -12,6 +12,13 @@ const falla = (t) => { fallas.push(t); console.log('✗ ' + t); };
 const bien = (t) => console.log('✓ ' + t);
 const api = (ruta, opt = {}, jwt) => fetch(URL_DB + ruta, { ...opt, headers: { apikey: KEY, 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}), ...(opt.headers || {}) } });
 
+// La política de seguridad (CSP) de la app prohíbe eval; waitForFunction lo usa, así que se espera con evaluate.
+async function espera(pag, fn, timeout) {
+  const fin = Date.now() + timeout;
+  while (Date.now() < fin) { if (await pag.evaluate(fn).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 150)); }
+  throw new Error('tiempo agotado');
+}
+
 async function probar(nombre, disp) {
   const mail = `auditoria.${nombre.toLowerCase()}.${Date.now()}@mailinator.com`, pass = 'Aud-' + Math.random().toString(36).slice(2) + 'x9';
   const nav = await chromium.launch();
@@ -39,7 +46,7 @@ async function probar(nombre, disp) {
     for (let i = 0; i < 25 && r === 'nada'; i++) {
       r = await Promise.race([
         pag.waitForSelector('#app:not([hidden]) #v-inicio', { timeout: 2000 }).then(() => 'app'),
-        pag.waitForFunction(() => /correo|Espera|No se pudo|Sin conexión/.test(document.querySelector('#lgErr').textContent + document.querySelector('#lgNota').textContent), null, { timeout: 2000 }).then(() => 'msg'),
+        espera(pag, () => /correo|Espera|No se pudo|Sin conexión/.test(document.querySelector('#lgErr').textContent + document.querySelector('#lgNota').textContent), 2000).then(() => 'msg'),
       ]).catch(() => 'nada');
       if (r === 'nada') await pag.waitForTimeout(300);
     }
@@ -108,7 +115,7 @@ async function probar(nombre, disp) {
       await pag.click('#v-movs [data-nuevo]');
       await pag.waitForSelector('#eMonto', { timeout: 5000 });
       await pag.fill('#eMonto', '3000'); await pag.fill('#eCom', 'KIOSKO AUDITORIA'); await pag.click('#hCats [data-cat="Comida"]'); await pag.click('#eOk');
-      await pag.waitForFunction(() => /KIOSKO AUDITORIA/.test(document.querySelector('#listaMovs').textContent), null, { timeout: 8000 })
+      await espera(pag, () => /KIOSKO AUDITORIA/.test(document.querySelector('#listaMovs').textContent), 8000)
         .then(() => bien(`${nombre}: agregar gasto a mano funciona`), () => falla(`${nombre}: agregar gasto a mano no funcionó`));
       await pag.waitForTimeout(600);
       await pag.click('#listaMovs [data-mov]:has-text("UBER TRIP")');
