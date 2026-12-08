@@ -19,6 +19,7 @@ if(!l&&!/[?&](demo|lite=)/.test(location.search)&&window.requestAnimationFrame)a
 </script>
 <style>#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#080808;transition:opacity .25s}#splash img{width:84px;height:84px;border-radius:22px;opacity:.9}#splash.fuera{opacity:0;pointer-events:none}</style>
 <link rel="preconnect" href="https://ormqardcpnmiautpnptg.supabase.co" crossorigin>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://ormqardcpnmiautpnptg.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="theme-color" content="#080808">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -682,7 +683,7 @@ function mostrarLogin() {
   $('#lgEnviar').onclick = function () {
     var mail = $('#lgMail').value.trim().toLowerCase(), pass = $('#lgPass').value; err('');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return err('Revisa el correo');
-    if (pass.length < 6) return err('La contraseña debe tener al menos 6 caracteres');
+    if (pass.length < 8) return err('La contraseña debe tener al menos 8 caracteres');
     this.disabled = true;
     sb.auth.signInWithPassword({ email: mail, password: pass }).then(function (r) {
       if (!r.error) return location.reload();
@@ -1560,9 +1561,9 @@ function bienvenida() {
 if (sb) sb.auth.onAuthStateChange(function (ev) {
   if (ev !== 'PASSWORD_RECOVERY') return;
   setTimeout(function () {
-    abrirHoja('<div class="g"><h2 style="font-size:20px;font-weight:800;margin:4px 0">Nueva contraseña</h2><input class="campo" id="nPass" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres"><button class="btn" id="nGuardar">Guardar</button></div>');
+    abrirHoja('<div class="g"><h2 style="font-size:20px;font-weight:800;margin:4px 0">Nueva contraseña</h2><input class="campo" id="nPass" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><button class="btn" id="nGuardar">Guardar</button></div>');
     $('#nGuardar').onclick = function () {
-      var v = $('#nPass').value; if (v.length < 6) return toast('Mínimo 6 caracteres');
+      var v = $('#nPass').value; if (v.length < 8) return toast('Mínimo 8 caracteres');
       sb.auth.updateUser({ password: v }).then(function (r) { if (r.error) return toast('No se pudo cambiar'); cerrarHoja(); toast('Contraseña cambiada'); setTimeout(function () { location.replace(location.pathname); }, 900); });
     };
   }, 400);
@@ -1592,7 +1593,7 @@ var tabIni = +(location.hash.replace('#', '') || 0) || 0;
 var gRes = (location.search.match(/[?&]g=(\w+)/) || [])[1];
 if (gRes) history.replaceState(null, '', location.pathname + location.hash);
 /* Siempre la última versión: si hay una nueva publicada, recarga */
-var VERSION = '202612040430';
+var VERSION = '202612080700';
 if (!DEMO && !impLink) fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
   var m = t.match(/var VERSION = '([^']+)'/); if (m && m[1] !== VERSION) location.replace(location.pathname + '?v=' + m[1]);
 }).catch(function () {});

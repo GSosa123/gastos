@@ -12,6 +12,13 @@ const falla = (t) => { fallas.push(t); console.log('✗ ' + t); };
 const bien = (t) => console.log('✓ ' + t);
 const api = (ruta, opt = {}, jwt) => fetch(URL_DB + ruta, { ...opt, headers: { apikey: KEY, 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}), ...(opt.headers || {}) } });
 
+// La política de seguridad (CSP) de la app prohíbe eval; waitForFunction lo usa, así que se espera con evaluate.
+async function espera(pag, fn, timeout) {
+  const fin = Date.now() + timeout;
+  while (Date.now() < fin) { if (await pag.evaluate(fn).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 150)); }
+  throw new Error('tiempo agotado');
+}
+
 async function probar(nombre, disp) {
   const mail = `auditoria.${nombre.toLowerCase()}.${Date.now()}@mailinator.com`, pass = 'Aud-' + Math.random().toString(36).slice(2) + 'x9';
   const nav = await chromium.launch();
@@ -20,6 +27,8 @@ async function probar(nombre, disp) {
   const errores = [];
   pag.on('pageerror', (e) => errores.push(e.message));
   let errAuth = '';
+  pag.on('console', (m) => { if (/Content Security|Refused|violat/i.test(m.text())) console.log('  [consola] ' + m.text().slice(0, 200)); });
+  pag.on('requestfailed', (q) => console.log('  [fallo red] ' + q.url().slice(0, 90) + ' ' + (q.failure() || {}).errorText));
   pag.on('response', async (r) => { if (/\/auth\/v1\/signup/.test(r.url()) && r.status() >= 400) errAuth = r.status() + ' ' + (await r.text().catch(() => '')).slice(0, 160); });
   let jwt = null;
   try {
@@ -32,11 +41,17 @@ async function probar(nombre, disp) {
     await pag.click('#lgOlvide'); await pag.waitForTimeout(300);
     /correo/i.test(await pag.textContent('#lgErr')) ? bien(`${nombre}: ¿Olvidaste tu contraseña? guía al usuario`) : falla(`${nombre}: ¿Olvidaste tu contraseña? no responde sin correo`);
     await pag.fill('#lgMail', mail); await pag.fill('#lgPass', pass); await pag.click('#lgEnviar');
-    const r = await Promise.race([
-      pag.waitForSelector('#app:not([hidden]) #v-inicio', { timeout: 25000 }).then(() => 'app'),
-      pag.waitForFunction(() => /correo|Espera|No se pudo|Sin conexión/.test(document.querySelector('#lgErr').textContent + document.querySelector('#lgNota').textContent), null, { timeout: 25000 }).then(() => 'msg'),
-    ]).catch(() => 'nada');
+    // Tras crear la cuenta la página se recarga: se reintenta si la navegación interrumpe la espera.
+    let r = 'nada';
+    for (let i = 0; i < 25 && r === 'nada'; i++) {
+      r = await Promise.race([
+        pag.waitForSelector('#app:not([hidden]) #v-inicio', { timeout: 2000 }).then(() => 'app'),
+        espera(pag, () => /correo|Espera|No se pudo|Sin conexión/.test(document.querySelector('#lgErr').textContent + document.querySelector('#lgNota').textContent), 2000).then(() => 'msg'),
+      ]).catch(() => 'nada');
+      if (r === 'nada') await pag.waitForTimeout(300);
+    }
     if (r !== 'app') {
+      console.log('  [url] ' + pag.url() + ' · r=' + r);
       const t = await pag.textContent('#lgErr') + ' ' + await pag.textContent('#lgNota');
       falla(`${nombre}: crear cuenta no entra directo a la app (${t.trim()}${errAuth ? ' · servidor: ' + errAuth : ''})`);
       await pag.screenshot({ path: `capturas/${nombre}-2-error.png` });
@@ -100,7 +115,7 @@ async function probar(nombre, disp) {
       await pag.click('#v-movs [data-nuevo]');
       await pag.waitForSelector('#eMonto', { timeout: 5000 });
       await pag.fill('#eMonto', '3000'); await pag.fill('#eCom', 'KIOSKO AUDITORIA'); await pag.click('#hCats [data-cat="Comida"]'); await pag.click('#eOk');
-      await pag.waitForFunction(() => /KIOSKO AUDITORIA/.test(document.querySelector('#listaMovs').textContent), null, { timeout: 8000 })
+      await espera(pag, () => /KIOSKO AUDITORIA/.test(document.querySelector('#listaMovs').textContent), 8000)
         .then(() => bien(`${nombre}: agregar gasto a mano funciona`), () => falla(`${nombre}: agregar gasto a mano no funcionó`));
       await pag.waitForTimeout(600);
       await pag.click('#listaMovs [data-mov]:has-text("UBER TRIP")');
