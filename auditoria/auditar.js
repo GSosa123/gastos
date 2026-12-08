@@ -34,10 +34,15 @@ async function probar(nombre, disp) {
     await pag.click('#lgOlvide'); await pag.waitForTimeout(300);
     /correo/i.test(await pag.textContent('#lgErr')) ? bien(`${nombre}: ¿Olvidaste tu contraseña? guía al usuario`) : falla(`${nombre}: ¿Olvidaste tu contraseña? no responde sin correo`);
     await pag.fill('#lgMail', mail); await pag.fill('#lgPass', pass); await pag.click('#lgEnviar');
-    const r = await Promise.race([
-      pag.waitForSelector('#app:not([hidden]) #v-inicio', { timeout: 25000 }).then(() => 'app'),
-      pag.waitForFunction(() => /correo|Espera|No se pudo|Sin conexión/.test(document.querySelector('#lgErr').textContent + document.querySelector('#lgNota').textContent), null, { timeout: 25000 }).then(() => 'msg'),
-    ]).catch(() => 'nada');
+    // Tras crear la cuenta la página se recarga: se reintenta si la navegación interrumpe la espera.
+    let r = 'nada';
+    for (let i = 0; i < 25 && r === 'nada'; i++) {
+      r = await Promise.race([
+        pag.waitForSelector('#app:not([hidden]) #v-inicio', { timeout: 2000 }).then(() => 'app'),
+        pag.waitForFunction(() => /correo|Espera|No se pudo|Sin conexión/.test(document.querySelector('#lgErr').textContent + document.querySelector('#lgNota').textContent), null, { timeout: 2000 }).then(() => 'msg'),
+      ]).catch(() => 'nada');
+      if (r === 'nada') await pag.waitForTimeout(300);
+    }
     if (r !== 'app') {
       console.log('  [url] ' + pag.url() + ' · r=' + r);
       const t = await pag.textContent('#lgErr') + ' ' + await pag.textContent('#lgNota');
