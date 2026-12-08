@@ -20,6 +20,8 @@ async function probar(nombre, disp) {
   const errores = [];
   pag.on('pageerror', (e) => errores.push(e.message));
   let errAuth = '';
+  pag.on('console', (m) => { if (/Content Security|Refused|violat/i.test(m.text())) console.log('  [consola] ' + m.text().slice(0, 200)); });
+  pag.on('requestfailed', (q) => console.log('  [fallo red] ' + q.url().slice(0, 90) + ' ' + (q.failure() || {}).errorText));
   pag.on('response', async (r) => { if (/\/auth\/v1\/signup/.test(r.url()) && r.status() >= 400) errAuth = r.status() + ' ' + (await r.text().catch(() => '')).slice(0, 160); });
   let jwt = null;
   try {
@@ -37,6 +39,7 @@ async function probar(nombre, disp) {
       pag.waitForFunction(() => /correo|Espera|No se pudo|Sin conexión/.test(document.querySelector('#lgErr').textContent + document.querySelector('#lgNota').textContent), null, { timeout: 25000 }).then(() => 'msg'),
     ]).catch(() => 'nada');
     if (r !== 'app') {
+      console.log('  [url] ' + pag.url() + ' · r=' + r);
       const t = await pag.textContent('#lgErr') + ' ' + await pag.textContent('#lgNota');
       falla(`${nombre}: crear cuenta no entra directo a la app (${t.trim()}${errAuth ? ' · servidor: ' + errAuth : ''})`);
       await pag.screenshot({ path: `capturas/${nombre}-2-error.png` });
